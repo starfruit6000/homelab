@@ -11,5 +11,12 @@ RUN curl -fsSL https://chatgpt.com/codex/install.sh -o /tmp/install-codex.sh \
 
 FROM base AS development
 
+ENV PATH="/home/vscode/.opencode/bin:${PATH}"
+
+RUN curl -fsSL https://opencode.ai/v2/install -o /tmp/install-opencode.sh \
+    && bash /tmp/install-opencode.sh --version 2.3.2 --no-modify-path \
+    && rm /tmp/install-opencode.sh \
+    && opencode --version
+
 RUN curl -LsSf https://astral.sh/uv/install.sh | sh
 RUN uv tool install specify-cli --from git+https://github.com/github/spec-kit.git@v1.4.2
