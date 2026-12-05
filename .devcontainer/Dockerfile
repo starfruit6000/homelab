@@ -1,15 +1,20 @@
 FROM mcr.microsoft.com/devcontainers/base:trixie AS base
 
+USER root
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends tmux \
+    && rm -rf /var/lib/apt/lists/*
+
 USER vscode
 ENV HOME=/home/vscode
 ENV PATH="/home/vscode/.local/bin:${PATH}"
+
+FROM base AS development
 
 RUN curl -fsSL https://chatgpt.com/codex/install.sh -o /tmp/install-codex.sh \
     && CODEX_NON_INTERACTIVE=1 sh /tmp/install-codex.sh \
     && rm /tmp/install-codex.sh \
     && codex --version
-
-FROM base AS development
 
 ENV PATH="/home/vscode/.opencode/bin:${PATH}"
 

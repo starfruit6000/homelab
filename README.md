@@ -11,7 +11,7 @@ devcontainer exec --docker-path podman --workspace-folder . --id-label "homelab.
 ### Development devcontainer
 
 ```sh
-devcontainer --docker-path podman up --workspace-folder . --config .devcontainer/development/devcontainer.json --mount-git-worktree-common-dir --id-label "homelab.workspace=$PWD" --id-label homelab.role=development
+devcontainer --docker-path podman up --workspace-folder . --config .devcontainer/development/devcontainer.json --mount-git-worktree-common-dir --id-label "homelab.workspace=$PWD" --id-label homelab.role=development --remove-existing-container
 devcontainer exec --docker-path podman --workspace-folder . --config .devcontainer/development/devcontainer.json --mount-git-worktree-common-dir --id-label "homelab.workspace=$PWD" --id-label homelab.role=development bash
 nix-shell nixos/shell.nix --arg development true
 nixos-build-vms nixos/network.nix

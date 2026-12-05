@@ -12,11 +12,6 @@
     "type=volume,source=homelab-development-${devcontainerId}-opencode-data,target=/home/vscode/.local/share/opencode",
     "type=volume,source=homelab-development-${devcontainerId}-uv-cache,target=/home/vscode/.cache/uv"
   ],
-  "runArgs": [
-    "--device=/dev/kvm:/dev/kvm:rw",
-    "--secret",
-    "codex-github-pat,type=env,target=CODEX_GITHUB_PAT"
-  ],
   "features": {
     "ghcr.io/devcontainers/features/copilot-cli:1": {},
     "ghcr.io/devcontainers/features/sshd:1": {},

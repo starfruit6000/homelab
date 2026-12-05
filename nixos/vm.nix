@@ -1,4 +1,4 @@
-{ config, pkgs, ... }:
+{ config, lib, name, pkgs, ... }:
 {
   virtualisation = {
     memorySize = 4096;
@@ -8,6 +8,7 @@
     vlans = [ 1 ];
   };
 
+  networking.hostName = lib.mkForce name;
   networking.interfaces.eth0.useDHCP = true;
   networking.defaultGateway = {
     address = "10.0.2.2";
