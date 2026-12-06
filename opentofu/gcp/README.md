@@ -13,7 +13,7 @@ organizations/388691868909
 │   └── gcp-lab-pl-fed059c83c5b8ef0     # Legacy Poland GKE lab project
 ├── testing/
 └── production/
-    ├── net-prod-<hex>                  # Shared VPC host (vpc-prod, dual-stack gke-eu-west3 subnet, Cloud NAT)
+    ├── net-prod-<hex>                  # Shared VPC host (vpc-prod, dual-stack gke-eu-west3 subnet)
     └── gcp-pumpkin-<hex>               # Shared VPC service project (GKE Autopilot ARM64 for PumpkinMC)
 ```
 
@@ -22,7 +22,7 @@ organizations/388691868909
 | 0 | `0-bootstrap/` | `state-fb107052ecea5c81` | Admin org/billing/xpnAdmin IAM, `common/` folder, `state` seed/CI/CD project, state & `tfplans` buckets, deployer SAs, `cloud-builds` PENDING Pub/Sub, optional GitHub v2 triggers (`cb.tf`) |
 | 1 | `1-org/envs/shared/` | `1-org` | Baseline & EU data residency (`in:eu-locations`) Org Policies, org monthly budget (150 PLN), org-level read-only IAM |
 | 2 | `2-environments/envs/{development,testing,production}/` | `2-environments/<env>` | Environment folders and folder-level IAM via `2-environments/modules/env_baseline` |
-| 3 | `3-networks-svpc/envs/production/` | `3-networks-svpc/production` | `net-prod` Shared VPC host project, `vpc-prod`, dual-stack `gke-eu-west3` subnet (`pods`/`services` secondary ranges), Cloud Router & Cloud NAT |
+| 3 | `3-networks-svpc/envs/production/` | `3-networks-svpc/production` | `net-prod` Shared VPC host project, `vpc-prod`, dual-stack `gke-eu-west3` subnet (`pods`/`services` secondary ranges) |
 | 4 | `4-projects/envs/{development,production}/` | `4-projects/<env>` | Project factory: project creation, Shared VPC service attachment, GKE Service Agent host IAM, per-project billing budgets |
 | 5 | `5-app-infra/envs/{development,testing,production}/` | `<project-id>` | Workload infrastructure (e.g., `production/gcp-pumpkin/` GKE Autopilot cluster & GCS Workload Identity) |
 
@@ -57,7 +57,7 @@ for env in development testing production; do
   tofu -chdir="2-environments/envs/${env}" apply
 done
 
-# 3. Production Shared VPC host, subnet, and Cloud NAT
+# 3. Production Shared VPC host and subnet
 tofu -chdir=3-networks-svpc/envs/production init && tofu -chdir=3-networks-svpc/envs/production apply
 
 # 4. Projects (development + production Shared VPC attachment)

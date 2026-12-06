@@ -1,6 +1,6 @@
 # Stage 3: Networks (Shared VPC — modeled after terraform-example-foundation/3-networks-svpc)
-# Creates the production Shared VPC Host Project (`net-prod`), VPC, dual-stack GKE subnet
-# (nodes/pods/services), Cloud Router, and Cloud NAT shared by production service projects.
+# Creates the production Shared VPC Host Project (`net-prod`), VPC, and dual-stack GKE subnet
+# (nodes/pods/services) shared by production service projects.
 
 resource "random_id" "net_prod_suffix" {
   byte_length = 8
@@ -60,26 +60,5 @@ resource "google_compute_subnetwork" "gke_eu_west3" {
   secondary_ip_range {
     range_name    = "services"
     ip_cidr_range = "10.6.64.0/20"
-  }
-}
-
-resource "google_compute_router" "nat_eu_west3" {
-  project = google_project.net_prod.project_id
-  name    = "router-eu-west3"
-  region  = var.region
-  network = google_compute_network.prod.id
-}
-
-resource "google_compute_router_nat" "nat_eu_west3" {
-  project                            = google_project.net_prod.project_id
-  name                               = "nat-eu-west3"
-  router                             = google_compute_router.nat_eu_west3.name
-  region                             = var.region
-  nat_ip_allocate_option             = "AUTO_ONLY"
-  source_subnetwork_ip_ranges_to_nat = "LIST_OF_SUBNETWORKS"
-
-  subnetwork {
-    name                    = google_compute_subnetwork.gke_eu_west3.id
-    source_ip_ranges_to_nat = ["ALL_IP_RANGES"]
   }
 }

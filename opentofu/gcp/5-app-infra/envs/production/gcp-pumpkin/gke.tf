@@ -103,15 +103,8 @@ resource "google_container_cluster" "gcp_pumpkin" {
     hpa_profile = "PERFORMANCE"
   }
 
-  private_cluster_config {
-    enable_private_endpoint     = true
-    enable_private_nodes        = true
-    master_ipv4_cidr_block      = null
-    private_endpoint_subnetwork = null
-    master_global_access_config {
-      enabled = false
-    }
-  }
+  # Public Autopilot nodes (no Cloud NAT needed for outbound image pulls / internet egress;
+  # control plane remains DNS-endpoint-only via control_plane_endpoints_config above).
 
   rbac_binding_config {
     enable_insecure_binding_system_authenticated   = false
