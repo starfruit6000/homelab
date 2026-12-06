@@ -8,10 +8,6 @@ terraform {
       source  = "hashicorp/google"
       version = "~> 8.0"
     }
-    random = {
-      source  = "hashicorp/random"
-      version = "~> 3.9"
-    }
   }
 
   required_version = ">= 1.16.0"

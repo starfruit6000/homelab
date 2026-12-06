@@ -15,7 +15,7 @@ resource "google_container_cluster" "gcp_pumpkin" {
       enabled = true
     }
     gke_backup_agent_config {
-      enabled = true
+      enabled = false
     }
     http_load_balancing {
       disabled = false

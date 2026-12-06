@@ -3,7 +3,6 @@
 resource "google_project_service" "this" {
   for_each = toset([
     "cloudquotas.googleapis.com",
-    "gkebackup.googleapis.com",
     "iam.googleapis.com",
     "iamcredentials.googleapis.com",
     "secretmanager.googleapis.com",

@@ -3,10 +3,8 @@ kind: Service
 metadata:
   name: pumpkin
   namespace: gcp-pumpkin
-  annotations:
-    networking.gke.io/load-balancer-ip-addresses: "pumpkin-minecraft"
 spec:
-  type: LoadBalancer
+  type: ClusterIP
   selector:
     app.kubernetes.io/name: pumpkin
   ports:

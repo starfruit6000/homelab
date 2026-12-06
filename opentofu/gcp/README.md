@@ -24,7 +24,7 @@ organizations/388691868909
 | 2 | `2-environments/envs/{development,testing,production}/` | `2-environments/<env>` | Environment folders and folder-level IAM via `2-environments/modules/env_baseline` |
 | 3 | `3-networks-svpc/envs/production/` | `3-networks-svpc/production` | `net-prod` Shared VPC host project, `vpc-prod`, dual-stack `gke-eu-west3` subnet (`pods`/`services` secondary ranges), Cloud Router & Cloud NAT |
 | 4 | `4-projects/envs/{development,production}/` | `4-projects/<env>` | Project factory: project creation, Shared VPC service attachment, GKE Service Agent host IAM, per-project billing budgets |
-| 5 | `5-app-infra/envs/{development,testing,production}/` | `<project-id>` | Workload infrastructure (e.g., `production/gcp-pumpkin/` GKE Autopilot cluster, static IP, backups, Workload Identity) |
+| 5 | `5-app-infra/envs/{development,testing,production}/` | `<project-id>` | Workload infrastructure (e.g., `production/gcp-pumpkin/` GKE Autopilot cluster & GCS Workload Identity) |
 
 ## Identities & CI/CD
 

@@ -7,22 +7,22 @@
    cd opentofu/gcp
    PUMPKIN_PROJECT_ID="$(tofu -chdir=4-projects/envs/production output -json project_ids | jq -r '."gcp-pumpkin"')"
    ```
-2. Provision the GKE Autopilot cluster (attached to the Shared VPC), static IP, backups, and GCS Workload Identity binding:
+2. Provision the GKE Autopilot cluster (attached to the Shared VPC) and GCS Workload Identity binding:
    ```sh
    tofu -chdir=5-app-infra/envs/production/gcp-pumpkin init -var="project_id=${PUMPKIN_PROJECT_ID}"
    tofu -chdir=5-app-infra/envs/production/gcp-pumpkin apply \
      -var="project_id=${PUMPKIN_PROJECT_ID}" \
      -var="world_source_bucket=<your-existing-gcs-bucket>"
-   tofu -chdir=5-app-infra/envs/production/gcp-pumpkin output pumpkin_static_ip
    ```
-3. Point your Cloudflare DNS A record (e.g. in `opentofu/cloudflare-static-records/homelab.tf`) to `pumpkin_static_ip` (`proxied = false`).
-4. Fetch GKE credentials:
+3. Fetch GKE credentials:
    ```sh
    gcloud container clusters get-credentials gcp-pumpkin \
      --region europe-west3 \
-     --project <gcp-pumpkin-hex> \
+     --project "${PUMPKIN_PROJECT_ID}" \
      --dns-endpoint
    ```
+
+> Note: `service.yaml` is `ClusterIP` (no GCP LoadBalancer or static IP). External access will be wired up separately.
 
 ## 2. Deploy Kubernetes Manifests & Import Your Existing World
 
