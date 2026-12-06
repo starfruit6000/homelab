@@ -28,7 +28,9 @@ spec:
           effect: NoSchedule
       securityContext:
         runAsNonRoot: true
-        runAsUser: 2613
+        # Use UID 65534 (nobody, present in /etc/passwd) so gcloud's Python getpwuid() works,
+        # while GID/fsGroup 2613 keeps /pumpkin/world group-writable by PumpkinMC.
+        runAsUser: 65534
         runAsGroup: 2613
         fsGroup: 2613
         fsGroupChangePolicy: OnRootMismatch
@@ -39,6 +41,10 @@ spec:
             # Supports a GCS folder prefix (gs://bucket/world) or an archive (.tar.gz/.tgz/.zip).
             - name: WORLD_GCS_URI
               value: "gs://YOUR_WORLD_BUCKET/YOUR_WORLD_PATH"
+            - name: HOME
+              value: /tmp
+            - name: USER
+              value: nobody
             - name: CLOUDSDK_CONFIG
               value: /tmp/gcloud
           command:
@@ -82,6 +88,8 @@ spec:
                 [ -d "$parent_dir/world_nether/DIM-1" ] && cp -a "$parent_dir/world_nether/DIM-1" /pumpkin/world/
                 [ -d "$parent_dir/world_the_end/DIM1" ] && cp -a "$parent_dir/world_the_end/DIM1" /pumpkin/world/
               fi
+              rm -f /pumpkin/world/session.lock
+              chmod -R g+rwX /pumpkin/world
               ls -la /pumpkin/world
           securityContext:
             allowPrivilegeEscalation: false
