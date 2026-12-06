@@ -132,6 +132,18 @@ locals {
       apply_sa       = google_service_account.tofu_apply_org.id
       tf_var_args    = ""
     }
+    net-dev = {
+      workdir        = "opentofu/gcp/3-networks-svpc/envs/development"
+      included_files = ["opentofu/gcp/3-networks-svpc/envs/development/**", "cloudbuild/opentofu-*.yaml"]
+      apply_sa       = google_service_account.tofu_apply_org.id
+      tf_var_args    = ""
+    }
+    net-test = {
+      workdir        = "opentofu/gcp/3-networks-svpc/envs/testing"
+      included_files = ["opentofu/gcp/3-networks-svpc/envs/testing/**", "cloudbuild/opentofu-*.yaml"]
+      apply_sa       = google_service_account.tofu_apply_org.id
+      tf_var_args    = ""
+    }
     net-prod = {
       workdir        = "opentofu/gcp/3-networks-svpc/envs/production"
       included_files = ["opentofu/gcp/3-networks-svpc/envs/production/**", "cloudbuild/opentofu-*.yaml"]
@@ -141,6 +153,12 @@ locals {
     proj-dev = {
       workdir        = "opentofu/gcp/4-projects/envs/development"
       included_files = ["opentofu/gcp/4-projects/envs/development/**", "cloudbuild/opentofu-*.yaml"]
+      apply_sa       = google_service_account.tofu_apply_org.id
+      tf_var_args    = ""
+    }
+    proj-test = {
+      workdir        = "opentofu/gcp/4-projects/envs/testing"
+      included_files = ["opentofu/gcp/4-projects/envs/testing/**", "cloudbuild/opentofu-*.yaml"]
       apply_sa       = google_service_account.tofu_apply_org.id
       tf_var_args    = ""
     }

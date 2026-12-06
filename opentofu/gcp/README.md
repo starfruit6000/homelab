@@ -22,8 +22,8 @@ organizations/388691868909
 | 0 | `0-bootstrap/` | `state-fb107052ecea5c81` | Admin org/billing/xpnAdmin IAM, `common/` folder, `state` seed/CI/CD project, state & `tfplans` buckets, deployer SAs, `cloud-builds` PENDING Pub/Sub, optional GitHub v2 triggers (`cb.tf`) |
 | 1 | `1-org/envs/shared/` | `1-org` | Baseline & EU data residency (`in:eu-locations`) Org Policies, org monthly budget (150 PLN), org-level read-only IAM |
 | 2 | `2-environments/envs/{development,testing,production}/` | `2-environments/<env>` | Environment folders and folder-level IAM via `2-environments/modules/env_baseline` |
-| 3 | `3-networks-svpc/envs/production/` | `3-networks-svpc/production` | `net-prod` Shared VPC host project, `vpc-prod`, dual-stack `gke-eu-west3` subnet (`pods`/`services` secondary ranges) |
-| 4 | `4-projects/envs/{development,production}/` | `4-projects/<env>` | Project factory: project creation, Shared VPC service attachment, GKE Service Agent host IAM, per-project billing budgets |
+| 3 | `3-networks-svpc/envs/{development,testing,production}/` | `3-networks-svpc/<env>` | Shared VPC hosts & subnets (`production`: `net-prod`, `vpc-prod`, dual-stack `gke-eu-west3` subnet; `development`/`testing`: empty placeholders) |
+| 4 | `4-projects/envs/{development,testing,production}/` | `4-projects/<env>` | Project factory: project creation, Shared VPC service attachment, GKE Service Agent host IAM, per-project billing budgets (`testing`: empty placeholder) |
 | 5 | `5-app-infra/envs/{development,testing,production}/` | `<project-id>` | Workload infrastructure (e.g., `production/gcp-pumpkin/` GKE Autopilot cluster & GCS Workload Identity) |
 
 ## Identities & CI/CD
@@ -57,11 +57,14 @@ for env in development testing production; do
   tofu -chdir="2-environments/envs/${env}" apply
 done
 
-# 3. Production Shared VPC host and subnet
-tofu -chdir=3-networks-svpc/envs/production init && tofu -chdir=3-networks-svpc/envs/production apply
+# 3. Shared VPC hosts and subnets
+for env in development testing production; do
+  tofu -chdir="3-networks-svpc/envs/${env}" init
+  tofu -chdir="3-networks-svpc/envs/${env}" apply
+done
 
-# 4. Projects (development + production Shared VPC attachment)
-for env in development production; do
+# 4. Projects & Shared VPC attachments
+for env in development testing production; do
   tofu -chdir="4-projects/envs/${env}" init
   tofu -chdir="4-projects/envs/${env}" apply
 done
