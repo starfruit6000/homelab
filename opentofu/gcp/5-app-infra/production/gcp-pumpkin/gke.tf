@@ -3,9 +3,9 @@ resource "google_container_cluster" "gcp_pumpkin" {
   location           = var.region
   min_master_version = "1.37.1-gke.1552000"
   name               = "gcp-pumpkin"
-  network            = google_compute_network.this.id
+  network            = data.terraform_remote_state.networks.outputs.prod_network_id
   project            = var.project_id
-  subnetwork         = google_compute_subnetwork.gke.id
+  subnetwork         = data.terraform_remote_state.networks.outputs.prod_gke_subnet_id
 
   addons_config {
     gce_persistent_disk_csi_driver_config {
@@ -52,8 +52,8 @@ resource "google_container_cluster" "gcp_pumpkin" {
   }
 
   ip_allocation_policy {
-    cluster_secondary_range_name  = "pods"
-    services_secondary_range_name = "services"
+    cluster_secondary_range_name  = data.terraform_remote_state.networks.outputs.prod_gke_pods_range_name
+    services_secondary_range_name = data.terraform_remote_state.networks.outputs.prod_gke_services_range_name
     stack_type                    = "IPV4_IPV6"
     pod_cidr_overprovision_config {
       disabled = false

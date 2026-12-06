@@ -2,14 +2,15 @@
 
 This module sets up a **100% GCP-native, keyless OpenTofu deployment pipeline** in `common/platform-cicd-*` for:
 - `opentofu/gcp/1-org` (`tofu-apply-org` SA)
-- `opentofu/gcp/3-projects/project-factory` (`tofu-apply-org` SA)
-- `opentofu/gcp/3-projects/production/gcp-pumpkin` (`tofu-apply-prod` SA)
+- `opentofu/gcp/3-networks` (`tofu-apply-org` SA)
+- `opentofu/gcp/4-projects` (`tofu-apply-org` SA)
+- `opentofu/gcp/5-app-infra/production/gcp-pumpkin` (`tofu-apply-prod` SA)
 
 *(Stage `0-bootstrap` remains human-applied by design, matching `terraform-example-foundation`.)*
 
 ## Bootstrap Steps
 
-1. Apply `opentofu/gcp/0-bootstrap`, `1-org`, and `3-projects/project-factory` first (see [opentofu/gcp/README.md](../README.md)).
+1. Apply `0-bootstrap`, `1-org`, `3-networks`, and `4-projects` first (see [opentofu/gcp/README.md](../README.md)).
 2. Authorize the Cloud Build GitHub App once in Cloud Console (`Cloud Build → Repositories (2nd gen) → Connect host`) inside `platform-cicd-*` to obtain `github_app_installation_id` and `github_oauth_token_secret_version`.
 3. Apply `opentofu/gcp/2-cicd`:
    ```sh

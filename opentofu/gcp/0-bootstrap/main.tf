@@ -19,6 +19,7 @@ locals {
     "roles/resourcemanager.folderAdmin",
     "roles/resourcemanager.projectCreator",
     "roles/resourcemanager.projectMover",
+    "roles/compute.xpnAdmin",
     "roles/iam.securityAdmin",
     "roles/billing.user",
   ])
@@ -266,9 +267,9 @@ resource "google_storage_bucket_iam_member" "tofu_apply_org_state" {
   member = "serviceAccount:${google_service_account.tofu_apply_org.email}"
 
   condition {
-    title       = "org-and-factory-state-prefixes-only"
-    description = "Restrict org deployer SA to 1-org and 3-projects state prefixes."
-    expression  = "resource.name.startsWith(\"projects/_/buckets/${google_storage_bucket.this.name}/objects/1-org/\") || resource.name.startsWith(\"projects/_/buckets/${google_storage_bucket.this.name}/objects/3-projects/\")"
+    title       = "org-networks-projects-state-prefixes-only"
+    description = "Restrict org deployer SA to 1-org, 3-networks, and 4-projects state prefixes."
+    expression  = "resource.name.startsWith(\"projects/_/buckets/${google_storage_bucket.this.name}/objects/1-org/\") || resource.name.startsWith(\"projects/_/buckets/${google_storage_bucket.this.name}/objects/3-networks/\") || resource.name.startsWith(\"projects/_/buckets/${google_storage_bucket.this.name}/objects/4-projects/\")"
   }
 }
 

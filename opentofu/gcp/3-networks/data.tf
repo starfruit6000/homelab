@@ -15,7 +15,6 @@ data "terraform_remote_state" "org" {
 }
 
 locals {
-  billing_account  = data.terraform_remote_state.bootstrap.outputs.billing_account_id
-  billing_currency = data.terraform_remote_state.bootstrap.outputs.billing_currency_code
-  folder_ids       = data.terraform_remote_state.org.outputs.environment_folder_ids
+  billing_account = data.terraform_remote_state.bootstrap.outputs.billing_account_id
+  prod_folder_id  = data.terraform_remote_state.org.outputs.environment_folder_ids["production"]
 }

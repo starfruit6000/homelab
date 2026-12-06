@@ -26,7 +26,7 @@ variable "github_repo_uri" {
 }
 
 variable "pumpkin_project_id" {
-  description = "gcp-pumpkin project ID from opentofu/gcp/3-projects/project-factory (output project_ids[\"gcp-pumpkin\"])."
+  description = "gcp-pumpkin project ID from opentofu/gcp/4-projects (output project_ids[\"gcp-pumpkin\"])."
   type        = string
 }
 

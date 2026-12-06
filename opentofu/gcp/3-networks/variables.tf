@@ -19,12 +19,7 @@ variable "billing_project" {
 }
 
 variable "region" {
-  type    = string
-  default = "europe-west10"
-}
-
-variable "pumpkin_monthly_budget_amount" {
-  description = "Monthly billing budget amount for the gcp-pumpkin production project (in the billing account's native currency)."
-  type        = number
-  default     = 50
+  description = "Primary European region for the production Shared VPC GKE subnet and Cloud NAT."
+  type        = string
+  default     = "europe-west3"
 }

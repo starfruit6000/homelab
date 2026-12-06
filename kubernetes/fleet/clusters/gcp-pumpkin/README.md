@@ -2,14 +2,14 @@
 
 ## 1. Provision GCP Project & Cluster (OpenTofu)
 
-1. Run stages `0-bootstrap`, `1-org`, and `3-projects/project-factory` (see `opentofu/gcp/README.md`) to create the `gcp-pumpkin` project inside `production/`:
+1. Run stages `0-bootstrap`, `1-org`, `3-networks`, and `4-projects` (see `opentofu/gcp/README.md`) to create the `net-prod` Shared VPC and `gcp-pumpkin` service project inside `production/`:
    ```sh
-   cd opentofu/gcp/3-projects/project-factory
+   cd opentofu/gcp/4-projects
    tofu output project_ids
    ```
-2. Provision the GKE Autopilot cluster, static IP, backups, and GCS Workload Identity binding:
+2. Provision the GKE Autopilot cluster (attached to the Shared VPC), static IP, backups, and GCS Workload Identity binding:
    ```sh
-   cd ../production/gcp-pumpkin
+   cd ../5-app-infra/production/gcp-pumpkin
    tofu init -var="project_id=<gcp-pumpkin-hex>"
    tofu apply \
      -var="project_id=<gcp-pumpkin-hex>" \

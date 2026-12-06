@@ -94,9 +94,20 @@ resource "google_folder_iam_member" "tofu_apply_prod" {
 }
 
 resource "google_folder_iam_member" "tofu_apply_org_environments" {
-  for_each = local.app_environment_folders
+  for_each = {
+    for pair in setproduct(local.app_environment_folders, toset([
+      "roles/resourcemanager.folderIamAdmin",
+      "roles/resourcemanager.projectIamAdmin",
+      "roles/compute.networkAdmin",
+      "roles/serviceusage.serviceUsageAdmin",
+    ])) :
+    "${pair[0]}/${pair[1]}" => {
+      env  = pair[0]
+      role = pair[1]
+    }
+  }
 
-  folder = google_folder.environments[each.value].name
-  role   = "roles/resourcemanager.folderIamAdmin"
+  folder = google_folder.environments[each.value.env].name
+  role   = each.value.role
   member = "serviceAccount:${local.cicd_sas.tofu_apply_org}"
 }
