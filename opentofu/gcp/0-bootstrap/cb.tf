@@ -56,7 +56,10 @@ resource "google_pubsub_topic" "cloud_builds" {
   project = google_project.platform_cicd.project_id
   name    = "cloud-builds"
 
-  depends_on = [google_project_service.platform_cicd["pubsub.googleapis.com"]]
+  depends_on = [
+    google_project_service.services["pubsub.googleapis.com"],
+    google_project_service.platform_cicd["pubsub.googleapis.com"],
+  ]
 }
 
 resource "google_pubsub_subscription" "pending_approvals" {
@@ -87,7 +90,10 @@ resource "google_cloudbuildv2_connection" "github" {
     }
   }
 
-  depends_on = [google_project_service.platform_cicd["cloudbuild.googleapis.com"]]
+  depends_on = [
+    google_project_service.services["cloudbuild.googleapis.com"],
+    google_project_service.platform_cicd["cloudbuild.googleapis.com"],
+  ]
 }
 
 resource "google_cloudbuildv2_repository" "homelab" {

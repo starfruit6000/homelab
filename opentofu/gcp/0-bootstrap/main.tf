@@ -90,13 +90,17 @@ resource "google_project" "state" {
 
 resource "google_project_service" "services" {
   for_each = toset([
-    "cloudresourcemanager.googleapis.com",
-    "iam.googleapis.com",
-    "storage.googleapis.com",
-    "cloudlocationfinder.googleapis.com",
-    "orgpolicy.googleapis.com",
-    "cloudbilling.googleapis.com",
     "billingbudgets.googleapis.com",
+    "cloudbilling.googleapis.com",
+    "cloudbuild.googleapis.com",
+    "cloudlocationfinder.googleapis.com",
+    "cloudresourcemanager.googleapis.com",
+    "compute.googleapis.com",
+    "iam.googleapis.com",
+    "orgpolicy.googleapis.com",
+    "pubsub.googleapis.com",
+    "serviceusage.googleapis.com",
+    "storage.googleapis.com",
   ])
 
   project = google_project.state.project_id
