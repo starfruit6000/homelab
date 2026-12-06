@@ -61,8 +61,10 @@ done
 tofu -chdir=3-networks-svpc/envs/production init && tofu -chdir=3-networks-svpc/envs/production apply
 
 # 4. Projects (development + production Shared VPC attachment)
-tofu -chdir=4-projects/envs/development init && tofu -chdir=4-projects/envs/development apply
-tofu -chdir=4-projects/envs/production init && tofu -chdir=4-projects/envs/production apply
+for env in development production; do
+  tofu -chdir="4-projects/envs/${env}" init
+  tofu -chdir="4-projects/envs/${env}" apply
+done
 PUMPKIN_PROJECT_ID="$(tofu -chdir=4-projects/envs/production output -json project_ids | jq -r '."gcp-pumpkin"')"
 
 # 5. Workload infrastructure (PumpkinMC GKE Autopilot on Shared VPC)
