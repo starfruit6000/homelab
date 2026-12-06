@@ -78,7 +78,6 @@ resource "google_folder_iam_member" "tofu_plan_production" {
     "roles/secretmanager.viewer",
     "roles/serviceusage.serviceUsageConsumer",
     "roles/serviceusage.serviceUsageViewer",
-    "roles/storage.legacyBucketReader",
   ])
 
   folder = google_folder.environments["production"].name

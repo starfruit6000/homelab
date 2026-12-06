@@ -297,7 +297,6 @@ resource "google_folder_iam_member" "tofu_plan_common" {
     "roles/iam.securityReviewer",
     "roles/serviceusage.serviceUsageConsumer",
     "roles/serviceusage.serviceUsageViewer",
-    "roles/storage.legacyBucketReader",
   ])
 
   folder = google_folder.common.name
