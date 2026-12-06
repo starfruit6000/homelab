@@ -36,3 +36,11 @@ removed {
     destroy = false
   }
 }
+
+# Avoid API-disable ordering races while deleting the retired platform-cicd project.
+removed {
+  from = google_project_service.platform_cicd
+  lifecycle {
+    destroy = false
+  }
+}

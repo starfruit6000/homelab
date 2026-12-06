@@ -1,10 +1,11 @@
-# Cloud Build CI/CD infrastructure inside common/platform-cicd (matching upstream 0-bootstrap/cb.tf).
+# Cloud Build CI/CD infrastructure inside common/state (matching upstream 0-bootstrap/cb.tf,
+# consolidated into the single seed project to stay within the 5-project billing quota).
 # - Always creates the write-once tfplans GCS bucket and PENDING-approval Pub/Sub hook.
 # - Creates GitHub v2 repo + strict Plan -> Approval -> Apply triggers once enable_cloudbuild_triggers = true.
 
 resource "google_storage_bucket" "tfplans" {
-  name                        = "${google_project.platform_cicd.project_id}-tfplans"
-  project                     = google_project.platform_cicd.project_id
+  name                        = "${google_project.state.project_id}-tfplans"
+  project                     = google_project.state.project_id
   location                    = var.cicd_region
   storage_class               = "STANDARD"
   uniform_bucket_level_access = true
@@ -24,7 +25,7 @@ resource "google_storage_bucket" "tfplans" {
     }
   }
 
-  depends_on = [google_project_service.platform_cicd["storage.googleapis.com"]]
+  depends_on = [google_project_service.services["storage.googleapis.com"]]
 }
 
 # Write-once for tofu-plan (cannot overwrite/tamper with uploaded plans).
@@ -53,17 +54,14 @@ resource "google_storage_bucket_iam_member" "tfplans_admin_viewer" {
 
 # Built-in `cloud-builds` Pub/Sub topic + filtered subscription for PENDING approvals (phone notifier hook).
 resource "google_pubsub_topic" "cloud_builds" {
-  project = google_project.platform_cicd.project_id
+  project = google_project.state.project_id
   name    = "cloud-builds"
 
-  depends_on = [
-    google_project_service.services["pubsub.googleapis.com"],
-    google_project_service.platform_cicd["pubsub.googleapis.com"],
-  ]
+  depends_on = [google_project_service.services["pubsub.googleapis.com"]]
 }
 
 resource "google_pubsub_subscription" "pending_approvals" {
-  project = google_project.platform_cicd.project_id
+  project = google_project.state.project_id
   name    = "cloud-builds-pending-approvals"
   topic   = google_pubsub_topic.cloud_builds.id
 
@@ -79,7 +77,7 @@ resource "google_pubsub_subscription" "pending_approvals" {
 resource "google_cloudbuildv2_connection" "github" {
   count = var.enable_cloudbuild_triggers ? 1 : 0
 
-  project  = google_project.platform_cicd.project_id
+  project  = google_project.state.project_id
   location = var.cicd_region
   name     = "homelab-github"
 
@@ -90,16 +88,13 @@ resource "google_cloudbuildv2_connection" "github" {
     }
   }
 
-  depends_on = [
-    google_project_service.services["cloudbuild.googleapis.com"],
-    google_project_service.platform_cicd["cloudbuild.googleapis.com"],
-  ]
+  depends_on = [google_project_service.services["cloudbuild.googleapis.com"]]
 }
 
 resource "google_cloudbuildv2_repository" "homelab" {
   count = var.enable_cloudbuild_triggers ? 1 : 0
 
-  project           = google_project.platform_cicd.project_id
+  project           = google_project.state.project_id
   location          = var.cicd_region
   name              = "starfruit6000-homelab"
   parent_connection = google_cloudbuildv2_connection.github[0].name
@@ -172,7 +167,7 @@ locals {
 resource "google_cloudbuild_trigger" "tofu_plan_pr" {
   for_each = local.cicd_stacks
 
-  project         = google_project.platform_cicd.project_id
+  project         = google_project.state.project_id
   location        = var.cicd_region
   name            = "tofu-plan-${each.key}-pr"
   description     = "Read-only OpenTofu plan on PRs touching ${each.value.workdir}."
@@ -200,7 +195,7 @@ resource "google_cloudbuild_trigger" "tofu_plan_pr" {
 resource "google_cloudbuild_trigger" "tofu_plan_main" {
   for_each = local.cicd_stacks
 
-  project         = google_project.platform_cicd.project_id
+  project         = google_project.state.project_id
   location        = var.cicd_region
   name            = "tofu-plan-${each.key}"
   description     = "Read-only OpenTofu plan on main for ${each.value.workdir}; queues approval-gated apply if changes exist."
@@ -227,7 +222,7 @@ resource "google_cloudbuild_trigger" "tofu_plan_main" {
 resource "google_cloudbuild_trigger" "tofu_apply" {
   for_each = local.cicd_stacks
 
-  project         = google_project.platform_cicd.project_id
+  project         = google_project.state.project_id
   location        = var.cicd_region
   name            = "tofu-apply-${each.key}"
   description     = "Approval-gated strict OpenTofu apply for ${each.value.workdir} (verifies immutable tfplan SHA256)."

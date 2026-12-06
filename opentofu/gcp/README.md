@@ -7,8 +7,8 @@ Mirrors Google's [`terraform-example-foundation`](https://github.com/terraform-g
 ```text
 opentofu/gcp/
 ├── 0-bootstrap/                                # State: state-fb107052ecea5c81
-│   ├── main.tf                                 # Admin org/billing/xpnAdmin IAM, common/ folder, state, platform-cicd, CI/CD SAs
-│   └── cb.tf                                   # tfplans bucket, PENDING Pub/Sub, opt-in Cloud Build v2 GitHub triggers
+│   ├── main.tf                                 # Admin org/billing/xpnAdmin IAM, common/ folder, single seed/CI/CD project (`state`), SAs
+│   └── cb.tf                                   # tfplans bucket, PENDING Pub/Sub, opt-in Cloud Build v2 GitHub triggers (hosted in `state`)
 ├── 1-org/
 │   └── envs/shared/                            # State: 1-org
 │                                               # Org Policies, org monthly budget, org-level read-only IAM
@@ -62,7 +62,7 @@ cd ../../../5-app-infra/envs/production/gcp-pumpkin
 tofu init -var="project_id=${PUMPKIN_PROJECT_ID}"
 tofu apply -var="project_id=${PUMPKIN_PROJECT_ID}" -var="world_source_bucket=<your-gcs-bucket>"
 
-# 6. Optional: Enable Cloud Build v2 GitHub triggers in 0-bootstrap/cb.tf once GitHub App is connected in platform-cicd:
+# 6. Optional: Enable Cloud Build v2 GitHub triggers in 0-bootstrap/cb.tf once GitHub App is connected in state:
 cd ../../../../0-bootstrap
 tofu apply \
   -var="enable_cloudbuild_triggers=true" \

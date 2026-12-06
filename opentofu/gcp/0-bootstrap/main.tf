@@ -1,6 +1,6 @@
 # Stage 0: Bootstrap (modeled after terraform-example-foundation/0-bootstrap)
-# Owns: admin org/billing IAM, common/ folder, state project & bucket, platform-iam,
-# platform-cicd, and keyless Cloud Build deployer Service Accounts.
+# Owns: admin org/billing/xpnAdmin IAM, common/ folder, single seed/CI/CD project (`state`),
+# GCS state bucket, keyless Cloud Build deployer Service Accounts, and cb.tf CI/CD resources.
 
 data "google_billing_account" "this" {
   billing_account = "011357-BE8D2E-C2A718"
@@ -91,14 +91,17 @@ resource "google_project" "state" {
 resource "google_project_service" "services" {
   for_each = toset([
     "billingbudgets.googleapis.com",
+    "cloudasset.googleapis.com",
     "cloudbilling.googleapis.com",
     "cloudbuild.googleapis.com",
     "cloudlocationfinder.googleapis.com",
     "cloudresourcemanager.googleapis.com",
     "compute.googleapis.com",
     "iam.googleapis.com",
+    "logging.googleapis.com",
     "orgpolicy.googleapis.com",
     "pubsub.googleapis.com",
+    "secretmanager.googleapis.com",
     "serviceusage.googleapis.com",
     "storage.googleapis.com",
   ])
@@ -128,86 +131,43 @@ resource "google_storage_bucket" "this" {
 }
 
 # =============================================================================
-# 3. Shared Platform Project (platform-cicd in common/ — also serves as quota project)
+# 3. Quota Project Binding & Keyless Cloud Build Deployer Service Accounts
+#    (Hosted in `state` to stay within a 5-project billing quota)
 # =============================================================================
 
-resource "random_id" "platform_cicd_suffix" {
-  byte_length = 8
-}
-
-resource "google_project" "platform_cicd" {
-  name            = "platform-cicd"
-  project_id      = "platform-cicd-${random_id.platform_cicd_suffix.hex}"
-  folder_id       = google_folder.common.folder_id
-  billing_account = data.google_billing_account.this.id
-  deletion_policy = "DELETE"
-
-  depends_on = [google_organization_iam_member.admin_org["roles/resourcemanager.projectCreator"]]
-}
-
-resource "google_project_service" "platform_cicd" {
-  for_each = toset([
-    "cloudasset.googleapis.com",
-    "cloudbuild.googleapis.com",
-    "cloudresourcemanager.googleapis.com",
-    "iam.googleapis.com",
-    "logging.googleapis.com",
-    "pubsub.googleapis.com",
-    "secretmanager.googleapis.com",
-    "serviceusage.googleapis.com",
-    "storage.googleapis.com",
-  ])
-
-  project = google_project.platform_cicd.project_id
-  service = each.value
-}
-
 resource "google_project_iam_member" "readonly_quota_consumer" {
-  project = google_project.platform_cicd.project_id
+  project = google_project.state.project_id
   role    = "roles/serviceusage.serviceUsageConsumer"
   member  = local.readonly_member
 
-  depends_on = [google_project_service.platform_cicd["serviceusage.googleapis.com"]]
+  depends_on = [google_project_service.services["serviceusage.googleapis.com"]]
 }
 
-# =============================================================================
-# 4. Keyless Cloud Build Deployer Service Accounts
-# =============================================================================
-
 resource "google_service_account" "tofu_plan" {
-  project      = google_project.platform_cicd.project_id
+  project      = google_project.state.project_id
   account_id   = "tofu-plan"
   display_name = "OpenTofu Plan (Read-Only)"
   description  = "Read-only SA for Cloud Build PR and main plan triggers. Cannot mutate infra or approve applies."
 
-  depends_on = [
-    google_project_service.services["iam.googleapis.com"],
-    google_project_service.platform_cicd["iam.googleapis.com"],
-  ]
+  depends_on = [google_project_service.services["iam.googleapis.com"]]
 }
 
 resource "google_service_account" "tofu_apply_prod" {
-  project      = google_project.platform_cicd.project_id
+  project      = google_project.state.project_id
   account_id   = "tofu-apply-prod"
   display_name = "OpenTofu Apply (Production)"
   description  = "Approval-gated deployer SA scoped exclusively to production/ and gcp-pumpkin state."
 
-  depends_on = [
-    google_project_service.services["iam.googleapis.com"],
-    google_project_service.platform_cicd["iam.googleapis.com"],
-  ]
+  depends_on = [google_project_service.services["iam.googleapis.com"]]
 }
 
 resource "google_service_account" "tofu_apply_org" {
-  project      = google_project.platform_cicd.project_id
+  project      = google_project.state.project_id
   account_id   = "tofu-apply-org"
-  display_name = "OpenTofu Apply (Org & Project Factory)"
-  description  = "Approval-gated deployer SA for 1-org and 3-projects/project-factory."
+  display_name = "OpenTofu Apply (Org & Foundation)"
+  description  = "Approval-gated deployer SA for 1-org, 2-environments, 3-networks-svpc, and 4-projects."
 
-  depends_on = [
-    google_project_service.services["iam.googleapis.com"],
-    google_project_service.platform_cicd["iam.googleapis.com"],
-  ]
+  depends_on = [google_project_service.services["iam.googleapis.com"]]
 }
 
 resource "google_project_iam_member" "cicd_sa_logs" {
@@ -217,7 +177,7 @@ resource "google_project_iam_member" "cicd_sa_logs" {
     apply_org  = google_service_account.tofu_apply_org.email
   }
 
-  project = google_project.platform_cicd.project_id
+  project = google_project.state.project_id
   role    = "roles/logging.logWriter"
   member  = "serviceAccount:${each.value}"
 }
@@ -229,19 +189,19 @@ resource "google_project_iam_member" "cicd_admins" {
     "roles/viewer",
   ])
 
-  project = google_project.platform_cicd.project_id
+  project = google_project.state.project_id
   role    = each.value
   member  = local.admin_member
 }
 
 resource "google_project_iam_member" "cicd_readonly_builds_viewer" {
-  project = google_project.platform_cicd.project_id
+  project = google_project.state.project_id
   role    = "roles/cloudbuild.builds.viewer"
   member  = local.readonly_member
 }
 
 resource "google_project_iam_member" "tofu_plan_trigger_runner" {
-  project = google_project.platform_cicd.project_id
+  project = google_project.state.project_id
   role    = "roles/cloudbuild.builds.editor"
   member  = "serviceAccount:${google_service_account.tofu_plan.email}"
 }

@@ -32,12 +32,12 @@ output "common_folder_name" {
 
 output "quota_project_id" {
   description = "Quota/billing project ID to configure in CLOUDSDK_BILLING_QUOTA_PROJECT for gorgonzola5000x@gmail.com."
-  value       = google_project.platform_cicd.project_id
+  value       = google_project.state.project_id
 }
 
 output "platform_cicd_project_id" {
-  description = "Dedicated platform-cicd project ID in common/ hosting Cloud Build triggers and deployer SAs."
-  value       = google_project.platform_cicd.project_id
+  description = "Seed/CI/CD project ID in common/ hosting state, Cloud Build triggers, and deployer SAs."
+  value       = google_project.state.project_id
 }
 
 output "readonly_user" {
