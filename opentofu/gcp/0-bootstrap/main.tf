@@ -90,6 +90,7 @@ resource "google_project" "state" {
 resource "google_project_service" "services" {
   for_each = toset([
     "cloudresourcemanager.googleapis.com",
+    "iam.googleapis.com",
     "storage.googleapis.com",
     "cloudlocationfinder.googleapis.com",
     "orgpolicy.googleapis.com",
@@ -122,42 +123,8 @@ resource "google_storage_bucket" "this" {
 }
 
 # =============================================================================
-# 3. Shared Platform Projects (platform-iam & platform-cicd in common/)
+# 3. Shared Platform Project (platform-cicd in common/ — also serves as quota project)
 # =============================================================================
-
-resource "random_id" "platform_iam_suffix" {
-  byte_length = 8
-}
-
-resource "google_project" "platform_iam" {
-  name            = "platform-iam"
-  project_id      = "platform-iam-${random_id.platform_iam_suffix.hex}"
-  folder_id       = google_folder.common.folder_id
-  billing_account = data.google_billing_account.this.id
-  deletion_policy = "DELETE"
-
-  depends_on = [google_organization_iam_member.admin_org["roles/resourcemanager.projectCreator"]]
-}
-
-resource "google_project_service" "platform_iam" {
-  for_each = toset([
-    "iam.googleapis.com",
-    "cloudresourcemanager.googleapis.com",
-    "cloudasset.googleapis.com",
-    "serviceusage.googleapis.com",
-  ])
-
-  project = google_project.platform_iam.project_id
-  service = each.value
-}
-
-resource "google_project_iam_member" "readonly_quota_consumer" {
-  project = google_project.platform_iam.project_id
-  role    = "roles/serviceusage.serviceUsageConsumer"
-  member  = local.readonly_member
-
-  depends_on = [google_project_service.platform_iam["serviceusage.googleapis.com"]]
-}
 
 resource "random_id" "platform_cicd_suffix" {
   byte_length = 8
@@ -175,6 +142,7 @@ resource "google_project" "platform_cicd" {
 
 resource "google_project_service" "platform_cicd" {
   for_each = toset([
+    "cloudasset.googleapis.com",
     "cloudbuild.googleapis.com",
     "cloudresourcemanager.googleapis.com",
     "iam.googleapis.com",
@@ -189,6 +157,14 @@ resource "google_project_service" "platform_cicd" {
   service = each.value
 }
 
+resource "google_project_iam_member" "readonly_quota_consumer" {
+  project = google_project.platform_cicd.project_id
+  role    = "roles/serviceusage.serviceUsageConsumer"
+  member  = local.readonly_member
+
+  depends_on = [google_project_service.platform_cicd["serviceusage.googleapis.com"]]
+}
+
 # =============================================================================
 # 4. Keyless Cloud Build Deployer Service Accounts
 # =============================================================================
@@ -199,7 +175,10 @@ resource "google_service_account" "tofu_plan" {
   display_name = "OpenTofu Plan (Read-Only)"
   description  = "Read-only SA for Cloud Build PR and main plan triggers. Cannot mutate infra or approve applies."
 
-  depends_on = [google_project_service.platform_cicd["iam.googleapis.com"]]
+  depends_on = [
+    google_project_service.services["iam.googleapis.com"],
+    google_project_service.platform_cicd["iam.googleapis.com"],
+  ]
 }
 
 resource "google_service_account" "tofu_apply_prod" {
@@ -208,7 +187,10 @@ resource "google_service_account" "tofu_apply_prod" {
   display_name = "OpenTofu Apply (Production)"
   description  = "Approval-gated deployer SA scoped exclusively to production/ and gcp-pumpkin state."
 
-  depends_on = [google_project_service.platform_cicd["iam.googleapis.com"]]
+  depends_on = [
+    google_project_service.services["iam.googleapis.com"],
+    google_project_service.platform_cicd["iam.googleapis.com"],
+  ]
 }
 
 resource "google_service_account" "tofu_apply_org" {
@@ -217,7 +199,10 @@ resource "google_service_account" "tofu_apply_org" {
   display_name = "OpenTofu Apply (Org & Project Factory)"
   description  = "Approval-gated deployer SA for 1-org and 3-projects/project-factory."
 
-  depends_on = [google_project_service.platform_cicd["iam.googleapis.com"]]
+  depends_on = [
+    google_project_service.services["iam.googleapis.com"],
+    google_project_service.platform_cicd["iam.googleapis.com"],
+  ]
 }
 
 resource "google_project_iam_member" "cicd_sa_logs" {
@@ -234,7 +219,7 @@ resource "google_project_iam_member" "cicd_sa_logs" {
 
 resource "google_project_iam_member" "cicd_admins" {
   for_each = toset([
-    "roles/cloudbuild.approver",
+    "roles/cloudbuild.builds.approver",
     "roles/cloudbuild.builds.editor",
     "roles/viewer",
   ])

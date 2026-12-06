@@ -30,9 +30,9 @@ output "common_folder_name" {
   value = google_folder.common.name
 }
 
-output "platform_iam_project_id" {
+output "quota_project_id" {
   description = "Quota/billing project ID to configure in CLOUDSDK_BILLING_QUOTA_PROJECT for gorgonzola5000."
-  value       = google_project.platform_iam.project_id
+  value       = google_project.platform_cicd.project_id
 }
 
 output "platform_cicd_project_id" {
