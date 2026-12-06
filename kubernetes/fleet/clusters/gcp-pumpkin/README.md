@@ -2,19 +2,18 @@
 
 ## 1. Provision GCP Project & Cluster (OpenTofu)
 
-1. Run stages `0-bootstrap`, `1-org/envs/shared`, `2-environments/envs/production`, `3-networks-svpc/envs/production`, and `4-projects/envs/production` (see `opentofu/gcp/README.md`) to create the `net-prod` Shared VPC and `gcp-pumpkin` service project:
+1. Run stages `0-bootstrap` through `4-projects/envs/production` from `opentofu/gcp/` (see `opentofu/gcp/README.md`) to create the `net-prod` Shared VPC and `gcp-pumpkin` service project:
    ```sh
-   cd opentofu/gcp/4-projects/envs/production
-   tofu output project_ids
+   cd opentofu/gcp
+   PUMPKIN_PROJECT_ID="$(tofu -chdir=4-projects/envs/production output -json project_ids | jq -r '."gcp-pumpkin"')"
    ```
 2. Provision the GKE Autopilot cluster (attached to the Shared VPC), static IP, backups, and GCS Workload Identity binding:
    ```sh
-   cd ../../../5-app-infra/envs/production/gcp-pumpkin
-   tofu init -var="project_id=<gcp-pumpkin-hex>"
-   tofu apply \
-     -var="project_id=<gcp-pumpkin-hex>" \
+   tofu -chdir=5-app-infra/envs/production/gcp-pumpkin init -var="project_id=${PUMPKIN_PROJECT_ID}"
+   tofu -chdir=5-app-infra/envs/production/gcp-pumpkin apply \
+     -var="project_id=${PUMPKIN_PROJECT_ID}" \
      -var="world_source_bucket=<your-existing-gcs-bucket>"
-   tofu output pumpkin_static_ip
+   tofu -chdir=5-app-infra/envs/production/gcp-pumpkin output pumpkin_static_ip
    ```
 3. Point your Cloudflare DNS A record (e.g. in `opentofu/cloudflare-static-records/homelab.tf`) to `pumpkin_static_ip` (`proxied = false`).
 4. Fetch GKE credentials:

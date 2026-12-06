@@ -40,32 +40,36 @@ Pipeline definitions live in [`cloudbuild/opentofu-plan.yaml`](../../cloudbuild/
 
 ## Apply Order
 
-Run stages in order with OpenTofu (`tofu`):
+Run all stages from `opentofu/gcp/` using `tofu -chdir=...`:
 
 ```sh
+cd opentofu/gcp
+
 # 0. Bootstrap (seed/CI/CD project, state bucket, SAs, tfplans, Pub/Sub)
-cd opentofu/gcp/0-bootstrap && tofu init && tofu apply
+tofu -chdir=0-bootstrap init && tofu -chdir=0-bootstrap apply
 
 # 1. Organization policies, org budget, org-level read-only IAM
-cd ../1-org/envs/shared && tofu init && tofu apply
+tofu -chdir=1-org/envs/shared init && tofu -chdir=1-org/envs/shared apply
 
 # 2. Environment folders & baseline IAM
-cd ../../../2-environments/envs/development && tofu init && tofu apply
-cd ../testing && tofu init && tofu apply
-cd ../production && tofu init && tofu apply
+for env in development testing production; do
+  tofu -chdir="2-environments/envs/${env}" init
+  tofu -chdir="2-environments/envs/${env}" apply
+done
 
 # 3. Production Shared VPC host, subnet, and Cloud NAT
-cd ../../../3-networks-svpc/envs/production && tofu init && tofu apply
+tofu -chdir=3-networks-svpc/envs/production init && tofu -chdir=3-networks-svpc/envs/production apply
 
 # 4. Projects (development + production Shared VPC attachment)
-cd ../../../4-projects/envs/development && tofu init && tofu apply
-cd ../production && tofu init && tofu apply
-PUMPKIN_PROJECT_ID="$(tofu output -json project_ids | jq -r '."gcp-pumpkin"')"
+tofu -chdir=4-projects/envs/development init && tofu -chdir=4-projects/envs/development apply
+tofu -chdir=4-projects/envs/production init && tofu -chdir=4-projects/envs/production apply
+PUMPKIN_PROJECT_ID="$(tofu -chdir=4-projects/envs/production output -json project_ids | jq -r '."gcp-pumpkin"')"
 
 # 5. Workload infrastructure (PumpkinMC GKE Autopilot on Shared VPC)
-cd ../../../5-app-infra/envs/production/gcp-pumpkin
-tofu init -var="project_id=${PUMPKIN_PROJECT_ID}"
-tofu apply -var="project_id=${PUMPKIN_PROJECT_ID}" -var="world_source_bucket=<your-gcs-bucket>"
+tofu -chdir=5-app-infra/envs/production/gcp-pumpkin init -var="project_id=${PUMPKIN_PROJECT_ID}"
+tofu -chdir=5-app-infra/envs/production/gcp-pumpkin apply \
+  -var="project_id=${PUMPKIN_PROJECT_ID}" \
+  -var="world_source_bucket=<your-gcs-bucket>"
 ```
 
 ### Optional: Enable Cloud Build v2 GitHub Triggers
@@ -73,8 +77,7 @@ tofu apply -var="project_id=${PUMPKIN_PROJECT_ID}" -var="world_source_bucket=<yo
 Once the Cloud Build GitHub App is installed and its OAuth token is stored in Secret Manager in `state-986ecc0fd7e6ac68`:
 
 ```sh
-cd opentofu/gcp/0-bootstrap
-tofu apply \
+tofu -chdir=0-bootstrap apply \
   -var="enable_cloudbuild_triggers=true" \
   -var="github_app_installation_id=<installation-id>" \
   -var="github_oauth_token_secret_version=<secret-version-name>" \
