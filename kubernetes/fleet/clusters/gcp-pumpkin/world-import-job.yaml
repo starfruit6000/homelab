@@ -40,26 +40,43 @@ spec:
             - bash
             - -ceu
             - |
-              mkdir -p /pumpkin/world /tmp/gcloud /tmp/import
+              rm -rf /pumpkin/world /pumpkin/.import-tmp
+              mkdir -p /pumpkin/world /pumpkin/.import-tmp/extracted /tmp/gcloud
+              trap 'rm -rf /pumpkin/.import-tmp' EXIT
               case "$WORLD_GCS_URI" in
                 *.tar.gz|*.tgz)
-                  gcloud storage cp "$WORLD_GCS_URI" /tmp/import/world.tar.gz
-                  tar -xzf /tmp/import/world.tar.gz -C /pumpkin/world --strip-components=1
+                  gcloud storage cp "$WORLD_GCS_URI" /pumpkin/.import-tmp/world.tar.gz
+                  tar -xzf /pumpkin/.import-tmp/world.tar.gz -C /pumpkin/.import-tmp/extracted
                   ;;
                 *.zip)
-                  gcloud storage cp "$WORLD_GCS_URI" /tmp/import/world.zip
-                  python3 -m zipfile -e /tmp/import/world.zip /tmp/import/extracted
-                  if [ -f /tmp/import/extracted/level.dat ]; then
-                    cp -a /tmp/import/extracted/. /pumpkin/world/
-                  else
-                    top_dir="$(find /tmp/import/extracted -mindepth 1 -maxdepth 1 -type d | head -n 1)"
-                    cp -a "$top_dir"/. /pumpkin/world/
-                  fi
+                  gcloud storage cp "$WORLD_GCS_URI" /pumpkin/.import-tmp/world.zip
+                  python3 -m zipfile -e /pumpkin/.import-tmp/world.zip /pumpkin/.import-tmp/extracted
                   ;;
                 *)
-                  gcloud storage rsync --recursive "$WORLD_GCS_URI" /pumpkin/world
+                  gcloud storage rsync --recursive "$WORLD_GCS_URI" /pumpkin/.import-tmp/extracted
                   ;;
               esac
+
+              # Locate level.dat (handles root-level world, nested world/, or PaperMC split worlds).
+              if [ -f /pumpkin/.import-tmp/extracted/level.dat ]; then
+                cp -a /pumpkin/.import-tmp/extracted/. /pumpkin/world/
+              elif [ -f /pumpkin/.import-tmp/extracted/world/level.dat ]; then
+                cp -a /pumpkin/.import-tmp/extracted/world/. /pumpkin/world/
+                [ -d /pumpkin/.import-tmp/extracted/world_nether/DIM-1 ] && cp -a /pumpkin/.import-tmp/extracted/world_nether/DIM-1 /pumpkin/world/
+                [ -d /pumpkin/.import-tmp/extracted/world_the_end/DIM1 ] && cp -a /pumpkin/.import-tmp/extracted/world_the_end/DIM1 /pumpkin/world/
+              else
+                level_dat="$(find /pumpkin/.import-tmp/extracted -maxdepth 3 -name level.dat | head -n 1)"
+                if [ -z "$level_dat" ]; then
+                  echo "ERROR: level.dat not found in imported archive:" >&2
+                  find /pumpkin/.import-tmp/extracted -maxdepth 3 >&2
+                  exit 1
+                fi
+                world_dir="$(dirname "$level_dat")"
+                parent_dir="$(dirname "$world_dir")"
+                cp -a "$world_dir"/. /pumpkin/world/
+                [ -d "$parent_dir/world_nether/DIM-1" ] && cp -a "$parent_dir/world_nether/DIM-1" /pumpkin/world/
+                [ -d "$parent_dir/world_the_end/DIM1" ] && cp -a "$parent_dir/world_the_end/DIM1" /pumpkin/world/
+              fi
               ls -la /pumpkin/world
           securityContext:
             allowPrivilegeEscalation: false
