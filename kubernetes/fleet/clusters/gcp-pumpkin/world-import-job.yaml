@@ -21,6 +21,11 @@ spec:
       # Match pumpkin's architecture so dynamic-rwo binds to an ARM64-compatible disk/zone.
       nodeSelector:
         cloud.google.com/compute-class: arm64-axion
+      tolerations:
+        - key: kubernetes.io/arch
+          operator: Equal
+          value: arm64
+          effect: NoSchedule
       securityContext:
         runAsNonRoot: true
         runAsUser: 2613
