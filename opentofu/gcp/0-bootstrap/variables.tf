@@ -11,7 +11,7 @@ variable "region" {
 variable "readonly_user" {
   description = "Daily Google Account (strictly read-only max; used for GCP Console browsing and agy MCP)."
   type        = string
-  default     = "gorgonzola5000@michalek.sh"
+  default     = "gorgonzola5000x@gmail.com"
 }
 
 variable "admin_user" {

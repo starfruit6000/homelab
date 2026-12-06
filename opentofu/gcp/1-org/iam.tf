@@ -42,7 +42,7 @@ locals {
   }
 }
 
-# --- Read-only daily account (gorgonzola5000@michalek.sh) ---
+# --- Read-only daily account (gorgonzola5000x@gmail.com) ---
 resource "google_organization_iam_member" "readonly_org" {
   for_each = local.readonly_org_roles
 

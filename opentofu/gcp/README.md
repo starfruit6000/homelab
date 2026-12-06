@@ -23,7 +23,7 @@ opentofu/gcp/
 ## Rollout Runbook (Cloud Shell)
 
 > **Prerequisites:**
-> 1. Register `gorgonzola5000@michalek.sh` as a Google Account (`https://accounts.google.com/signup` → "Use your existing email").
+> 1. Ensure `gorgonzola5000x@gmail.com` exists as a standalone Google Account.
 > 2. Enable APIs on `state-986ecc0fd7e6ac68`: `gcloud services enable billingbudgets.googleapis.com orgpolicy.googleapis.com --project=state-986ecc0fd7e6ac68`.
 
 ```sh

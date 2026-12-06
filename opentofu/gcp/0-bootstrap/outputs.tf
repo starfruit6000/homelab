@@ -31,7 +31,7 @@ output "common_folder_name" {
 }
 
 output "quota_project_id" {
-  description = "Quota/billing project ID to configure in CLOUDSDK_BILLING_QUOTA_PROJECT for gorgonzola5000."
+  description = "Quota/billing project ID to configure in CLOUDSDK_BILLING_QUOTA_PROJECT for gorgonzola5000x@gmail.com."
   value       = google_project.platform_cicd.project_id
 }
 
