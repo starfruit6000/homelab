@@ -14,6 +14,22 @@ import {
   id = "organizations/388691868909/policies/custom.skipAutoCreateSubnetworks"
 }
 
+# Adopt Google's Secure-by-Default org policies pre-created on post-May-2024 orgs.
+import {
+  to = google_org_policy_policy.enforced_booleans["iam.disableServiceAccountKeyCreation"]
+  id = "organizations/388691868909/policies/iam.disableServiceAccountKeyCreation"
+}
+
+import {
+  to = google_org_policy_policy.enforced_booleans["iam.automaticIamGrantsForDefaultServiceAccounts"]
+  id = "organizations/388691868909/policies/iam.automaticIamGrantsForDefaultServiceAccounts"
+}
+
+import {
+  to = google_org_policy_policy.enforced_booleans["storage.uniformBucketLevelAccess"]
+  id = "organizations/388691868909/policies/storage.uniformBucketLevelAccess"
+}
+
 resource "google_org_policy_policy" "skip_default_network_creation" {
   name   = "${local.org_name}/policies/compute.skipDefaultNetworkCreation"
   parent = local.org_name
