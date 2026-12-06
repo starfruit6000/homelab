@@ -90,6 +90,7 @@ resource "google_project" "gcp_pumpkin" {
 # and 5-app-infra can use this project as its own quota/billing project.
 resource "google_project_service" "pumpkin_base_apis" {
   for_each = toset([
+    "cloudresourcemanager.googleapis.com",
     "compute.googleapis.com",
     "container.googleapis.com",
     "serviceusage.googleapis.com",
