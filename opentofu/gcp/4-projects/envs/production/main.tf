@@ -86,11 +86,13 @@ resource "google_project" "gcp_pumpkin" {
   deletion_policy = "DELETE"
 }
 
-# Enable Compute & GKE APIs here so the GKE Service Agent exists for Shared VPC IAM.
+# Enable base APIs here so the GKE Service Agent exists for Shared VPC IAM
+# and 5-app-infra can use this project as its own quota/billing project.
 resource "google_project_service" "pumpkin_base_apis" {
   for_each = toset([
     "compute.googleapis.com",
     "container.googleapis.com",
+    "serviceusage.googleapis.com",
   ])
 
   project = google_project.gcp_pumpkin.project_id
