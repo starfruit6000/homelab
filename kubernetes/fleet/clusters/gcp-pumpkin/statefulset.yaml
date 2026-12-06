@@ -5,8 +5,7 @@ metadata:
   namespace: gcp-pumpkin
 spec:
   serviceName: pumpkin
-  # Start at 0 so you can run world-import-job.yaml first; HPA scales back to 0 after 5m idle.
-  replicas: 0
+  replicas: 1
   podManagementPolicy: OrderedReady
   selector:
     matchLabels:
@@ -91,31 +90,6 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /pumpkin
-        - name: mc-monitor
-          image: europe-west3-docker.pkg.dev/gcp-pumpkin-61b59acf0c1e9b23/dockerhub/itzg/mc-monitor:latest
-          args:
-            - export-for-prometheus
-            - --servers
-            - 127.0.0.1:25565
-            - --port
-            - "8080"
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop:
-                - ALL
-          ports:
-            - name: metrics
-              containerPort: 8080
-              protocol: TCP
-          resources:
-            requests:
-              cpu: 50m
-              memory: 64Mi
-            limits:
-              cpu: 200m
-              memory: 128Mi
       volumes:
         - name: data
           persistentVolumeClaim:
