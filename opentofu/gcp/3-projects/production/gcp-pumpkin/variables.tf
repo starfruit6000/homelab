@@ -1,5 +1,5 @@
 variable "project_id" {
-  description = "GCP project ID created by opentofu/gcp (state_bucket_prefixes[\"gcp-pumpkin\"])."
+  description = "GCP project ID created by opentofu/gcp/3-projects/project-factory (output project_ids[\"gcp-pumpkin\"])."
   type        = string
 }
 

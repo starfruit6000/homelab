@@ -1,5 +1,5 @@
 variable "project_id" {
-  description = "platform-cicd project ID from opentofu/gcp (output platform_cicd_project_id)."
+  description = "platform-cicd project ID from opentofu/gcp/0-bootstrap (output platform_cicd_project_id)."
   type        = string
 }
 
@@ -26,7 +26,7 @@ variable "github_repo_uri" {
 }
 
 variable "pumpkin_project_id" {
-  description = "gcp-pumpkin project ID from opentofu/gcp (state_bucket_prefixes[\"gcp-pumpkin\"])."
+  description = "gcp-pumpkin project ID from opentofu/gcp/3-projects/project-factory (output project_ids[\"gcp-pumpkin\"])."
   type        = string
 }
 

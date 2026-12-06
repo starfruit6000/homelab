@@ -6,14 +6,20 @@ locals {
 
   stacks = {
     prod = {
-      workdir        = "opentofu/gcp/production/gcp-pumpkin"
-      included_files = ["opentofu/gcp/production/gcp-pumpkin/**", "cloudbuild/opentofu-*.yaml"]
+      workdir        = "opentofu/gcp/3-projects/production/gcp-pumpkin"
+      included_files = ["opentofu/gcp/3-projects/production/gcp-pumpkin/**", "cloudbuild/opentofu-*.yaml"]
       apply_sa       = data.google_service_account.tofu_apply_prod.id
       tf_var_args    = local.pumpkin_tf_var_args
     }
     org = {
-      workdir        = "opentofu/gcp"
-      included_files = ["opentofu/gcp/*.tf", "opentofu/gcp/.terraform.lock.hcl", "cloudbuild/opentofu-*.yaml"]
+      workdir        = "opentofu/gcp/1-org"
+      included_files = ["opentofu/gcp/1-org/**", "cloudbuild/opentofu-*.yaml"]
+      apply_sa       = data.google_service_account.tofu_apply_org.id
+      tf_var_args    = ""
+    }
+    factory = {
+      workdir        = "opentofu/gcp/3-projects/project-factory"
+      included_files = ["opentofu/gcp/3-projects/project-factory/**", "cloudbuild/opentofu-*.yaml"]
       apply_sa       = data.google_service_account.tofu_apply_org.id
       tf_var_args    = ""
     }
