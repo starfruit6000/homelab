@@ -19,6 +19,7 @@ spec:
       terminationGracePeriodSeconds: 120
       nodeSelector:
         kubernetes.io/arch: arm64
+        cloud.google.com/compute-class: arm64-axion
       securityContext:
         runAsNonRoot: true
         runAsUser: 2613
