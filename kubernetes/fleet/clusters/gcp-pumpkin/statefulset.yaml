@@ -1,0 +1,125 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: pumpkin
+  namespace: gcp-pumpkin
+spec:
+  serviceName: pumpkin
+  # Start at 0 so you can run world-import-job.yaml first; HPA scales back to 0 after 5m idle.
+  replicas: 0
+  podManagementPolicy: OrderedReady
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pumpkin
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: pumpkin
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 120
+      nodeSelector:
+        kubernetes.io/arch: arm64
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 2613
+        runAsGroup: 2613
+        fsGroup: 2613
+        fsGroupChangePolicy: OnRootMismatch
+      initContainers:
+        - name: seed-config
+          image: busybox:1.37
+          command:
+            - sh
+            - -ceu
+            - |
+              if [ ! -f /pumpkin/pumpkin.toml ]; then
+                cp /config/pumpkin.toml /pumpkin/pumpkin.toml
+              fi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          volumeMounts:
+            - name: data
+              mountPath: /pumpkin
+            - name: config
+              mountPath: /config
+              readOnly: true
+      containers:
+        - name: pumpkin
+          image: ghcr.io/pumpkin-mc/pumpkin:master
+          imagePullPolicy: IfNotPresent
+          workingDir: /pumpkin
+          stdin: true
+          stdinOnce: false
+          tty: true
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          ports:
+            - name: minecraft
+              containerPort: 25565
+              protocol: TCP
+          startupProbe:
+            tcpSocket:
+              port: minecraft
+            periodSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            tcpSocket:
+              port: minecraft
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          volumeMounts:
+            - name: data
+              mountPath: /pumpkin
+        - name: mc-monitor
+          image: itzg/mc-monitor:latest
+          args:
+            - export-for-prometheus
+            - --servers
+            - 127.0.0.1:25565
+            - --port
+            - "8080"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          ports:
+            - name: metrics
+              containerPort: 8080
+              protocol: TCP
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: pumpkin-data
+        - name: config
+          configMap:
+            name: pumpkin-config

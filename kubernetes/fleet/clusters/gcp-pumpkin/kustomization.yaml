@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - pvc.yaml
+  - configmap.yaml
+  - world-import-sa.yaml
+  - statefulset.yaml
+  - service.yaml
+  - podmonitoring.yaml
+  - autoscalingmetric.yaml
+  - hpa.yaml

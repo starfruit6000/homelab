@@ -1,0 +1,38 @@
+# Stage 2: Approval-gated strict OpenTofu apply (runs as tofu-apply-<env> SA).
+# Downloads the exact tfplan uploaded by Stage 1, verifies its SHA256 digest, and applies it.
+options:
+  logging: CLOUD_LOGGING_ONLY
+
+substitutions:
+  _TOFU_IMAGE: "ghcr.io/opentofu/opentofu:latest"
+  _WORKDIR: ""
+  _PLAN_BUCKET: ""
+  _PLAN_PREFIX: ""
+  _PLAN_SHA256: ""
+  _TF_VAR_ARGS: ""
+
+steps:
+  - id: fetch-and-verify-plan
+    name: gcr.io/google.com/cloudsdktool/google-cloud-cli:slim
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        if [ -z "${_PLAN_BUCKET}" ] || [ -z "${_PLAN_PREFIX}" ] || [ -z "${_PLAN_SHA256}" ]; then
+          echo "ERROR: _PLAN_BUCKET, _PLAN_PREFIX, and _PLAN_SHA256 must all be provided." >&2
+          exit 1
+        fi
+
+        gcloud storage cp "gs://${_PLAN_BUCKET}/${_PLAN_PREFIX}/tfplan" /workspace/tfplan
+        echo "${_PLAN_SHA256}  /workspace/tfplan" | sha256sum -c -
+        echo "Verified immutable plan SHA256: ${_PLAN_SHA256}"
+
+  - id: tofu-apply
+    name: "${_TOFU_IMAGE}"
+    entrypoint: sh
+    args:
+      - -eu
+      - -c
+      - |
+        tofu -chdir="${_WORKDIR}" init -input=false ${_TF_VAR_ARGS}
+        tofu -chdir="${_WORKDIR}" apply -input=false /workspace/tfplan

@@ -1,0 +1,78 @@
+# Stage 1: Automatic read-only OpenTofu plan (runs as tofu-plan SA).
+# - On PR triggers: leave _APPLY_TRIGGER empty to plan only.
+# - On main triggers: if changes exist (exit code 2), uploads an immutable tfplan + plan.txt
+#   to GCS and invokes the approval-gated apply trigger with the exact COMMIT_SHA and SHA256.
+options:
+  logging: CLOUD_LOGGING_ONLY
+
+substitutions:
+  _TOFU_IMAGE: "ghcr.io/opentofu/opentofu:latest"
+  _WORKDIR: ""
+  _ENV: ""
+  _PLAN_BUCKET: ""
+  _APPLY_TRIGGER: ""
+  _TF_VAR_ARGS: ""
+
+steps:
+  - id: tofu-plan
+    name: "${_TOFU_IMAGE}"
+    entrypoint: sh
+    args:
+      - -eu
+      - -c
+      - |
+        tofu -chdir="${_WORKDIR}" init -input=false ${_TF_VAR_ARGS}
+
+        set +e
+        tofu -chdir="${_WORKDIR}" plan \
+          -input=false \
+          -lock=false \
+          -detailed-exitcode \
+          -out=/workspace/tfplan \
+          ${_TF_VAR_ARGS}
+        rc=$$?
+        set -e
+
+        if [ "$$rc" -eq 0 ]; then
+          echo "NO_CHANGES" > /workspace/plan_status
+          echo "No infrastructure changes detected in ${_WORKDIR}."
+          exit 0
+        elif [ "$$rc" -eq 2 ]; then
+          echo "HAS_CHANGES" > /workspace/plan_status
+          tofu -chdir="${_WORKDIR}" show -no-color /workspace/tfplan > /workspace/plan.txt
+          sha256sum /workspace/tfplan | awk '{print $$1}' > /workspace/plan.sha256
+          echo "Saved immutable plan SHA256: $$(cat /workspace/plan.sha256)"
+          exit 0
+        else
+          exit "$$rc"
+        fi
+
+  - id: upload-plan-and-queue-apply
+    name: gcr.io/google.com/cloudsdktool/google-cloud-cli:slim
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        status="$$(cat /workspace/plan_status)"
+        if [ "$$status" != "HAS_CHANGES" ]; then
+          echo "Skipping apply trigger: no changes."
+          exit 0
+        fi
+
+        if [ -z "${_APPLY_TRIGGER}" ]; then
+          echo "PR plan complete (no apply trigger configured)."
+          exit 0
+        fi
+
+        plan_prefix="${_ENV}/${BUILD_ID}"
+        plan_sha256="$$(cat /workspace/plan.sha256)"
+
+        gcloud storage cp /workspace/tfplan "gs://${_PLAN_BUCKET}/$${plan_prefix}/tfplan"
+        gcloud storage cp /workspace/plan.txt "gs://${_PLAN_BUCKET}/$${plan_prefix}/plan.txt"
+
+        echo "Queueing approval-gated trigger ${_APPLY_TRIGGER} for commit ${COMMIT_SHA} (SHA256: $${plan_sha256})..."
+        gcloud builds triggers run "${_APPLY_TRIGGER}" \
+          --project="${PROJECT_ID}" \
+          --region="${LOCATION}" \
+          --sha="${COMMIT_SHA}" \
+          --substitutions="_PLAN_PREFIX=$${plan_prefix},_PLAN_SHA256=$${plan_sha256}"

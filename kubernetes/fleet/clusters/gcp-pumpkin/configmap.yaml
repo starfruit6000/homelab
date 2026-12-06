@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pumpkin-config
+  namespace: gcp-pumpkin
+data:
+  pumpkin.toml: |
+    default_difficulty = "Normal"
+    default_gamemode = "Survival"
+    hardcore = false
+    white_list = false
+    allow_nether = true
+    allow_end = true
+
+    [networking.java]
+    address = "0.0.0.0:25565"
+    motd = "PumpkinMC on GKE Autopilot"
+
+    [world]
+    lighting = "default"
+    autosave_ticks = 6000
+
+    [world.chunk]
+    # Standard Minecraft Anvil (.mca) format for loading existing vanilla worlds.
+    type = "anvil"

@@ -1,0 +1,83 @@
+# Install separately with Helm after replacing <PROJECT_ID> with the generated
+# gcp-pumpkin-<hex> project ID from opentofu/gcp-org:
+#   sed "s/<PROJECT_ID>/<your-project-id>/g" values.yaml > /tmp/velero-values.yaml
+#   helm upgrade --install velero vmware-tanzu/velero -n velero -f /tmp/velero-values.yaml
+initContainers:
+  - name: velero-plugin-for-gcp
+    image: velero/velero-plugin-for-gcp:v1.14.4
+    volumeMounts:
+      - name: plugins
+        mountPath: /target
+
+credentials:
+  useSecret: false
+
+serviceAccount:
+  server:
+    name: velero
+    annotations:
+      iam.gke.io/gcp-service-account: velero@<PROJECT_ID>.iam.gserviceaccount.com
+
+configuration:
+  features: EnableCSI
+  uploaderType: kopia
+  defaultVolumesToFsBackup: false
+  backupStorageLocation:
+    - name: default
+      provider: gcp
+      bucket: <PROJECT_ID>-velero
+      default: true
+      config:
+        serviceAccount: velero@<PROJECT_ID>.iam.gserviceaccount.com
+  volumeSnapshotLocation: []
+  repositoryMaintenanceJob:
+    repositoryConfigData:
+      global:
+        podResources:
+          cpuRequest: 500m
+          memoryRequest: 512Mi
+          memoryLimit: 1Gi
+        keepLatestMaintenanceJobs: 2
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    memory: 1Gi
+
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: [ALL]
+
+deployNodeAgent: true
+nodeAgent:
+  disableHostPath: true
+  extraArgs:
+    - --node-agent-configmap=velero-node-agent-config
+  containerSecurityContext:
+    privileged: false
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: [ALL]
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+
+schedules:
+  pumpkin-daily:
+    skipImmediately: true
+    schedule: "CRON_TZ=Etc/UTC 0 4 * * *"
+    template:
+      includedNamespaces: [gcp-pumpkin]
+      storageLocation: default
+      snapshotVolumes: true
+      snapshotMoveData: true
+      defaultVolumesToFsBackup: false
+      csiSnapshotTimeout: 5m
+      itemOperationTimeout: 2h
+      ttl: 720h

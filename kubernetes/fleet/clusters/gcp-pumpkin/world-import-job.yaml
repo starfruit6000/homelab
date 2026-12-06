@@ -1,0 +1,86 @@
+# Opt-in one-shot Job: not included in kustomization.yaml.
+# Run while StatefulSet/pumpkin is scaled to 0:
+#   sed 's|gs://YOUR_WORLD_BUCKET/YOUR_WORLD_PATH|gs://<bucket>/<path>|' world-import-job.yaml | kubectl apply -f -
+#   kubectl -n gcp-pumpkin logs -f job/world-import
+#   kubectl -n gcp-pumpkin delete job/world-import
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: world-import
+  namespace: gcp-pumpkin
+spec:
+  backoffLimit: 1
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: world-import
+    spec:
+      serviceAccountName: world-importer
+      restartPolicy: Never
+      # Match pumpkin's architecture so dynamic-rwo binds to an ARM64-compatible disk/zone.
+      nodeSelector:
+        kubernetes.io/arch: arm64
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 2613
+        runAsGroup: 2613
+        fsGroup: 2613
+        fsGroupChangePolicy: OnRootMismatch
+      containers:
+        - name: importer
+          image: gcr.io/google.com/cloudsdktool/google-cloud-cli:slim
+          env:
+            # Supports a GCS folder prefix (gs://bucket/world) or an archive (.tar.gz/.tgz/.zip).
+            - name: WORLD_GCS_URI
+              value: "gs://YOUR_WORLD_BUCKET/YOUR_WORLD_PATH"
+            - name: CLOUDSDK_CONFIG
+              value: /tmp/gcloud
+          command:
+            - bash
+            - -ceu
+            - |
+              mkdir -p /pumpkin/world /tmp/gcloud /tmp/import
+              case "$WORLD_GCS_URI" in
+                *.tar.gz|*.tgz)
+                  gcloud storage cp "$WORLD_GCS_URI" /tmp/import/world.tar.gz
+                  tar -xzf /tmp/import/world.tar.gz -C /pumpkin/world --strip-components=1
+                  ;;
+                *.zip)
+                  gcloud storage cp "$WORLD_GCS_URI" /tmp/import/world.zip
+                  python3 -m zipfile -e /tmp/import/world.zip /tmp/import/extracted
+                  if [ -f /tmp/import/extracted/level.dat ]; then
+                    cp -a /tmp/import/extracted/. /pumpkin/world/
+                  else
+                    top_dir="$(find /tmp/import/extracted -mindepth 1 -maxdepth 1 -type d | head -n 1)"
+                    cp -a "$top_dir"/. /pumpkin/world/
+                  fi
+                  ;;
+                *)
+                  gcloud storage rsync --recursive "$WORLD_GCS_URI" /pumpkin/world
+                  ;;
+              esac
+              ls -la /pumpkin/world
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              cpu: "1"
+              memory: 2Gi
+          volumeMounts:
+            - name: data
+              mountPath: /pumpkin
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: pumpkin-data
+        - name: tmp
+          emptyDir: {}

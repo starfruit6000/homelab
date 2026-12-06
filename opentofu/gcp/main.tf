@@ -9,11 +9,22 @@ data "google_organization" "this" {
 resource "google_organization_iam_member" "policy_admin" {
   org_id = data.google_organization.this.org_id
   role   = "roles/orgpolicy.policyAdmin"
-  member = "user:xmaciejmichalek@gmail.com"
+  member = "user:${var.admin_user}"
 }
 
 resource "google_org_policy_policy" "skip_default_network_creation" {
   name   = "${data.google_organization.this.name}/policies/compute.skipDefaultNetworkCreation"
+  parent = data.google_organization.this.name
+
+  spec {
+    rules {
+      enforce = "TRUE"
+    }
+  }
+}
+
+resource "google_org_policy_policy" "disable_sa_key_creation" {
+  name   = "${data.google_organization.this.name}/policies/iam.disableServiceAccountKeyCreation"
   parent = data.google_organization.this.name
 
   spec {
@@ -53,7 +64,7 @@ resource "random_id" "state_project_suffix" {
 resource "google_project" "state" {
   name            = "state"
   project_id      = "state-${random_id.state_project_suffix.hex}"
-  org_id          = data.google_organization.this.org_id
+  folder_id       = google_folder.environments["common"].folder_id
   billing_account = data.google_billing_account.this.id
   deletion_policy = "DELETE"
 }
@@ -64,7 +75,8 @@ resource "google_project_service" "services" {
     "storage.googleapis.com",
     "cloudlocationfinder.googleapis.com",
     "orgpolicy.googleapis.com",
-    "cloudbilling.googleapis.com"
+    "cloudbilling.googleapis.com",
+    "billingbudgets.googleapis.com"
   ])
   project = google_project.state.project_id
   service = each.value
@@ -95,7 +107,12 @@ output "state_bucket" {
 }
 
 locals {
-  projects = toset(["gcp-lab", "gcp-lab-pl"])
+  # Map each application project to its environment folder (development, testing, production).
+  projects = {
+    gcp-lab     = "development"
+    gcp-lab-pl  = "development"
+    gcp-pumpkin = "production"
+  }
 }
 
 resource "random_id" "projects" {
@@ -109,7 +126,7 @@ resource "google_project" "projects" {
 
   name            = each.key
   project_id      = "${each.key}-${random_id.projects[each.key].hex}"
-  org_id          = data.google_organization.this.org_id
+  folder_id       = google_folder.environments[each.value].folder_id
   billing_account = data.google_billing_account.this.id
   deletion_policy = "DELETE"
 }
