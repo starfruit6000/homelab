@@ -34,10 +34,6 @@ resource "google_billing_budget" "org_monthly" {
     spend_basis       = "FORECASTED_SPEND"
   }
 
-  all_updates_rule {
-    disable_default_iam_recipients = false
-  }
-
   depends_on = [google_project_service.services["billingbudgets.googleapis.com"]]
 }
 
@@ -76,10 +72,6 @@ resource "google_billing_budget" "pumpkin_monthly" {
   threshold_rules {
     threshold_percent = 1.00
     spend_basis       = "FORECASTED_SPEND"
-  }
-
-  all_updates_rule {
-    disable_default_iam_recipients = false
   }
 
   depends_on = [google_project_service.services["billingbudgets.googleapis.com"]]
