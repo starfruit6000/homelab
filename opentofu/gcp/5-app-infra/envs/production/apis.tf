@@ -2,6 +2,7 @@
 # (so the GKE Service Agent exists for Shared VPC IAM before 5-app-infra runs).
 resource "google_project_service" "this" {
   for_each = toset([
+    "artifactregistry.googleapis.com",
     "cloudquotas.googleapis.com",
     "iam.googleapis.com",
     "iamcredentials.googleapis.com",

@@ -14,6 +14,9 @@ data:
 
     [networking.java]
     address = "0.0.0.0:25565"
+    # Offline mode while private nodes have no outbound egress to sessionserver.mojang.com;
+    # set back to true once VPN/egress is configured.
+    online_mode = false
     motd = "PumpkinMC on GKE Autopilot"
 
     [world]

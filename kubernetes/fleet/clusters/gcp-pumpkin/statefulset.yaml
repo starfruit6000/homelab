@@ -28,7 +28,7 @@ spec:
         fsGroupChangePolicy: OnRootMismatch
       initContainers:
         - name: seed-config
-          image: busybox:1.37
+          image: europe-west3-docker.pkg.dev/gcp-pumpkin-61b59acf0c1e9b23/dockerhub/library/busybox:1.37
           command:
             - sh
             - -ceu
@@ -57,7 +57,7 @@ spec:
               readOnly: true
       containers:
         - name: pumpkin
-          image: ghcr.io/pumpkin-mc/pumpkin:master
+          image: europe-west3-docker.pkg.dev/gcp-pumpkin-61b59acf0c1e9b23/ghcr/pumpkin-mc/pumpkin:master
           imagePullPolicy: IfNotPresent
           workingDir: /pumpkin
           stdin: true
@@ -92,7 +92,7 @@ spec:
             - name: data
               mountPath: /pumpkin
         - name: mc-monitor
-          image: itzg/mc-monitor:latest
+          image: europe-west3-docker.pkg.dev/gcp-pumpkin-61b59acf0c1e9b23/dockerhub/itzg/mc-monitor:latest
           args:
             - export-for-prometheus
             - --servers

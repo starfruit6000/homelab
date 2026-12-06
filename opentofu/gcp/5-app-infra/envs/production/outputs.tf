@@ -17,3 +17,13 @@ output "world_imports_bucket" {
   description = "Managed GCS bucket for Minecraft world archives (readable by ns/gcp-pumpkin/sa/world-importer)."
   value       = "gs://${google_storage_bucket.world_imports.name}"
 }
+
+output "dockerhub_registry" {
+  description = "Artifact Registry pull-through cache prefix for Docker Hub."
+  value       = "${var.region}-docker.pkg.dev/${local.project_id}/${google_artifact_registry_repository.dockerhub.repository_id}"
+}
+
+output "ghcr_registry" {
+  description = "Artifact Registry pull-through cache prefix for ghcr.io."
+  value       = "${var.region}-docker.pkg.dev/${local.project_id}/${google_artifact_registry_repository.ghcr.repository_id}"
+}

@@ -46,7 +46,15 @@ kubectl -n gcp-pumpkin rollout status statefulset/pumpkin --timeout=5m && \
 kubectl -n gcp-pumpkin patch hpa pumpkin --type=merge -p '{"spec":{"minReplicas":0}}'
 ```
 
-## 4. Verify Metrics & Autoscaling
+## 4. Connect Locally via `kubectl port-forward`
+
+```sh
+kubectl -n gcp-pumpkin port-forward svc/pumpkin 25565:25565
+```
+
+Then connect your Minecraft Java client to `localhost:25565`.
+
+## 5. Verify Metrics & Autoscaling
 
 ```sh
 kubectl -n gcp-pumpkin describe autoscalingmetric pumpkin-players
