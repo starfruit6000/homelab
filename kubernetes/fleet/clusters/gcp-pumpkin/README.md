@@ -1,20 +1,14 @@
 # PumpkinMC on GKE Autopilot (ARM64, Native 1.37 Scale-to-Zero)
 
-## 1. Provision GCP Project & Cluster (OpenTofu)
+## 1. Provision GCP Infrastructure (OpenTofu)
 
-1. Run stages `0-bootstrap` through `4-projects/envs/production` from `opentofu/gcp/` (see `opentofu/gcp/README.md`) to create the `net-prod` Shared VPC and `gcp-pumpkin` service project:
+1. Apply the GCP landing zone from `opentofu/gcp/` (see `opentofu/gcp/README.md`), then read the production outputs:
    ```sh
    cd opentofu/gcp
-   PUMPKIN_PROJECT_ID="$(tofu -chdir=4-projects/envs/production output -json project_ids | jq -r '."gcp-pumpkin"')"
+   PUMPKIN_PROJECT_ID="$(tofu -chdir=5-app-infra/envs/production output -raw project_id)"
+   WORLD_BUCKET="$(tofu -chdir=5-app-infra/envs/production output -raw world_imports_bucket)"
    ```
-2. Provision the GKE Autopilot cluster (attached to the Shared VPC) and GCS Workload Identity binding:
-   ```sh
-   tofu -chdir=5-app-infra/envs/production/gcp-pumpkin init -var="project_id=${PUMPKIN_PROJECT_ID}"
-   tofu -chdir=5-app-infra/envs/production/gcp-pumpkin apply \
-     -var="project_id=${PUMPKIN_PROJECT_ID}" \
-     -var="world_source_bucket=<your-existing-gcs-bucket>"
-   ```
-3. Fetch GKE credentials:
+2. Fetch GKE credentials:
    ```sh
    gcloud container clusters get-credentials gcp-pumpkin \
      --region europe-west3 \
@@ -22,17 +16,21 @@
      --dns-endpoint
    ```
 
-> Note: `service.yaml` is `ClusterIP` (no GCP LoadBalancer or static IP). External access will be wired up separately.
+> Note: `service.yaml` is `ClusterIP` and Autopilot nodes are private (no GCP LoadBalancer, static IP, or Cloud NAT). Ingress and egress are handled separately.
 
 ## 2. Deploy Kubernetes Manifests & Import Your Existing World
 
-1. Apply the base manifests (StatefulSet starts at `replicas: 0`):
+1. Upload your existing world archive or directory to the managed GCS bucket:
+   ```sh
+   gcloud storage cp -r <local-world-path> "${WORLD_BUCKET}/world"
+   ```
+2. Apply the base manifests (StatefulSet starts at `replicas: 0`):
    ```sh
    kubectl apply -k kubernetes/fleet/clusters/gcp-pumpkin
    ```
-2. Run the one-shot GCS world import Job (supports a GCS folder prefix, `.tar.gz`/`.tgz`, or `.zip`):
+3. Run the one-shot GCS world import Job (supports a GCS folder prefix, `.tar.gz`/`.tgz`, or `.zip`):
    ```sh
-   sed 's|gs://YOUR_WORLD_BUCKET/YOUR_WORLD_PATH|gs://<bucket>/<world-path>|' \
+   sed "s|gs://YOUR_WORLD_BUCKET/YOUR_WORLD_PATH|${WORLD_BUCKET}/world|" \
      kubernetes/fleet/clusters/gcp-pumpkin/world-import-job.yaml | kubectl apply -f -
    kubectl -n gcp-pumpkin logs -f job/world-import
    kubectl -n gcp-pumpkin delete job/world-import

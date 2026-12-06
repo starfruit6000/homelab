@@ -156,7 +156,7 @@ resource "google_service_account" "tofu_apply_prod" {
   project      = google_project.state.project_id
   account_id   = "tofu-apply-prod"
   display_name = "OpenTofu Apply (Production)"
-  description  = "Approval-gated deployer SA scoped exclusively to production/ and gcp-pumpkin state."
+  description  = "Approval-gated deployer SA scoped exclusively to production/ and 5-app-infra/production state."
 
   depends_on = [google_project_service.services["iam.googleapis.com"]]
 }
@@ -219,9 +219,9 @@ resource "google_storage_bucket_iam_member" "tofu_apply_prod_state" {
   member = "serviceAccount:${google_service_account.tofu_apply_prod.email}"
 
   condition {
-    title       = "gcp-pumpkin-state-prefix-only"
-    description = "Restrict production deployer SA to gcp-pumpkin state prefix only."
-    expression  = "resource.name.startsWith(\"projects/_/buckets/${google_storage_bucket.this.name}/objects/gcp-pumpkin-\")"
+    title       = "prod-app-infra-state-prefix-only"
+    description = "Restrict production deployer SA to 5-app-infra/production state prefix only."
+    expression  = "resource.name.startsWith(\"projects/_/buckets/${google_storage_bucket.this.name}/objects/5-app-infra/production/\")"
   }
 }
 

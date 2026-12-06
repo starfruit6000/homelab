@@ -11,6 +11,6 @@ resource "google_project_service" "this" {
     "monitoring.googleapis.com",
   ])
 
-  project = var.project_id
+  project = local.project_id
   service = each.value
 }

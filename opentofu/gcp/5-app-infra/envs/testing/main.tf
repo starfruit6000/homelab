@@ -1,7 +1,8 @@
+# Stage 5: Testing Application Infrastructure (placeholder — 0 resources).
 terraform {
   backend "gcs" {
     bucket = "state-fb107052ecea5c81"
-    prefix = var.project_id
+    prefix = "5-app-infra/testing"
   }
   required_providers {
     google = {
@@ -14,6 +15,7 @@ terraform {
 }
 
 provider "google" {
-  project = var.project_id
-  region  = var.region
+  region                = "europe-west3"
+  billing_project       = "state-986ecc0fd7e6ac68"
+  user_project_override = true
 }

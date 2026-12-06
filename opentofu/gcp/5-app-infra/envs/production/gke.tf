@@ -4,7 +4,7 @@ resource "google_container_cluster" "gcp_pumpkin" {
   min_master_version = "1.37.1-gke.1552000"
   name               = "gcp-pumpkin"
   network            = data.terraform_remote_state.networks.outputs.prod_network_id
-  project            = var.project_id
+  project            = local.project_id
   subnetwork         = data.terraform_remote_state.networks.outputs.prod_gke_subnet_id
 
   addons_config {
