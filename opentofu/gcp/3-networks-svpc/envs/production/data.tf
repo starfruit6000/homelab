@@ -6,15 +6,15 @@ data "terraform_remote_state" "bootstrap" {
   }
 }
 
-data "terraform_remote_state" "org" {
+data "terraform_remote_state" "env_prod" {
   backend = "gcs"
   config = {
     bucket = var.state_bucket
-    prefix = var.org_state_prefix
+    prefix = var.env_state_prefix
   }
 }
 
 locals {
   billing_account = data.terraform_remote_state.bootstrap.outputs.billing_account_id
-  prod_folder_id  = data.terraform_remote_state.org.outputs.environment_folder_ids["production"]
+  prod_folder_id  = data.terraform_remote_state.env_prod.outputs.env_folder_id
 }

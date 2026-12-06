@@ -1,12 +1,16 @@
 terraform {
   backend "gcs" {
     bucket = "state-fb107052ecea5c81"
-    prefix = var.project_id
+    prefix = "3-networks-svpc/production"
   }
   required_providers {
     google = {
       source  = "hashicorp/google"
       version = "~> 8.0"
+    }
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.9"
     }
   }
 
@@ -14,6 +18,7 @@ terraform {
 }
 
 provider "google" {
-  project = var.project_id
-  region  = var.region
+  region                = var.region
+  billing_project       = var.billing_project
+  user_project_override = true
 }

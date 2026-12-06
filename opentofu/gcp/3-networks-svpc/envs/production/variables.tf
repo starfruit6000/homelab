@@ -8,9 +8,9 @@ variable "bootstrap_state_prefix" {
   default = "state-fb107052ecea5c81"
 }
 
-variable "org_state_prefix" {
+variable "env_state_prefix" {
   type    = string
-  default = "1-org"
+  default = "2-environments/production"
 }
 
 variable "billing_project" {

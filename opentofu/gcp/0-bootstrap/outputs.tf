@@ -55,3 +55,13 @@ output "cicd_service_accounts" {
     tofu_apply_org  = google_service_account.tofu_apply_org.email
   }
 }
+
+output "tfplans_bucket" {
+  description = "Write-once GCS bucket storing immutable tfplan artifacts between Plan and Apply."
+  value       = "gs://${google_storage_bucket.tfplans.name}"
+}
+
+output "pending_approvals_subscription" {
+  description = "Pub/Sub subscription receiving PENDING Cloud Build approval events."
+  value       = google_pubsub_subscription.pending_approvals.id
+}
