@@ -14,7 +14,7 @@ resource "google_storage_bucket" "world_imports" {
 resource "google_storage_bucket_iam_member" "world_importer" {
   bucket = google_storage_bucket.world_imports.name
   role   = "roles/storage.objectViewer"
-  member = "principal://iam.googleapis.com/projects/${data.google_project.this.number}/locations/global/workloadIdentityPools/${local.project_id}.svc.id.goog/subject/ns/gcp-pumpkin/sa/world-importer"
+  member = "principal://iam.googleapis.com/projects/${google_storage_bucket.world_imports.project_number}/locations/global/workloadIdentityPools/${local.project_id}.svc.id.goog/subject/ns/gcp-pumpkin/sa/world-importer"
 
   depends_on = [google_container_cluster.gcp_pumpkin]
 }
