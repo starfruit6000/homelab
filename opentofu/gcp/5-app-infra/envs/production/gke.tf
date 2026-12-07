@@ -1,11 +1,12 @@
 resource "google_container_cluster" "gcp_pumpkin" {
-  enable_autopilot   = true
-  location           = var.region
-  min_master_version = "1.37.1-gke.1552000"
-  name               = "gcp-pumpkin"
-  network            = data.terraform_remote_state.networks.outputs.prod_network_id
-  project            = local.project_id
-  subnetwork         = data.terraform_remote_state.networks.outputs.prod_gke_subnet_id
+  deletion_protection = false
+  enable_autopilot    = true
+  location            = var.region
+  min_master_version  = "1.37.1-gke.1552000"
+  name                = "gcp-pumpkin"
+  network             = data.terraform_remote_state.networks.outputs.prod_network_id
+  project             = local.project_id
+  subnetwork          = data.terraform_remote_state.networks.outputs.prod_gke_subnet_id
 
   addons_config {
     gce_persistent_disk_csi_driver_config {
@@ -103,15 +104,8 @@ resource "google_container_cluster" "gcp_pumpkin" {
     hpa_profile = "PERFORMANCE"
   }
 
-  private_cluster_config {
-    enable_private_endpoint     = true
-    enable_private_nodes        = true
-    master_ipv4_cidr_block      = null
-    private_endpoint_subnetwork = null
-    master_global_access_config {
-      enabled = false
-    }
-  }
+  # Public Autopilot nodes so outbound tunnels (e.g. cloudflared) work at $0/mo idle
+  # with no Cloud NAT; control plane stays DNS-endpoint-only above.
 
   rbac_binding_config {
     enable_insecure_binding_system_authenticated   = false

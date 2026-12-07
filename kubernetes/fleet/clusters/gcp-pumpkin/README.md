@@ -13,11 +13,25 @@ gcloud container clusters get-credentials gcp-pumpkin \
   --dns-endpoint
 ```
 
-> Note: `service.yaml` is `ClusterIP` and Autopilot nodes are private (no GCP LoadBalancer, static IP, or Cloud NAT). Upstream images are pulled through Artifact Registry remote caches (`dockerhub` and `ghcr`).
+## 2. Configure Cloudflare Zero Trust Tunnel (WARP Private Network)
 
-## 2. Deploy PumpkinMC & Native Scale-to-Zero
+1. In **Cloudflare Zero Trust Dashboard → Networks → Tunnels**, create a tunnel (e.g. `gcp-pumpkin`) and copy its **Tunnel Token**.
+2. In the tunnel's **Private Network** tab, add CIDR **`10.6.65.10/32`** (matches `service.yaml`'s fixed `clusterIP`).
+3. In **Settings → WARP Client → Device Settings → Split Tunnels**, make sure **`10.6.65.10/32`** is routed through WARP (if using Exclude mode, ensure `10.0.0.0/8` does not exclude `10.6.65.10/32`, or switch to Include mode and add `10.6.65.10/32`).
+4. *(Optional friendly hostname)* Point `minecraft.parents-basement.win` (`A` record, `proxied = false`) to `10.6.65.10` — only reachable by invited WARP clients.
+5. Create the Kubernetes Secret in `gcp-pumpkin`:
+   ```sh
+   kubectl apply -f kubernetes/fleet/clusters/gcp-pumpkin/namespace.yaml
+   kubectl -n gcp-pumpkin create secret generic cloudflared-tunnel \
+     --from-literal=token='<YOUR_CLOUDFLARE_TUNNEL_TOKEN>'
+   ```
+
+## 3. Deploy PumpkinMC & Native Scale-to-Zero
+
+Apply `ComputeClass` first on a fresh cluster, then the full kustomization:
 
 ```sh
+kubectl apply -f kubernetes/fleet/clusters/gcp-pumpkin/computeclass.yaml
 kubectl apply -k kubernetes/fleet/clusters/gcp-pumpkin
 ```
 
@@ -37,29 +51,22 @@ kubectl -n gcp-pumpkin describe autoscalingmetric pumpkin-players
 kubectl -n gcp-pumpkin describe hpa pumpkin
 ```
 
-### Optional: Import an Existing World from GCS
+### Import an Existing World from GCS
 
-Scale to `0` first so the PVC isn't mounted by two pods:
+Scale to `0` first so the RWO PVC can mount into the import Job:
 
 ```sh
-kubectl -n gcp-pumpkin scale statefulset/pumpkin --replicas=0
-gcloud storage cp -r <local-world-path> "${WORLD_BUCKET}/world"
+kubectl -n gcp-pumpkin scale statefulset/pumpkin --replicas=0 && \
+kubectl -n gcp-pumpkin wait --for=delete pod/pumpkin-0 --timeout=2m && \
 sed "s|gs://YOUR_WORLD_BUCKET/YOUR_WORLD_PATH|${WORLD_BUCKET}/world|" \
-  kubernetes/fleet/clusters/gcp-pumpkin/world-import-job.yaml | kubectl apply -f -
-kubectl -n gcp-pumpkin logs -f job/world-import
+  kubernetes/fleet/clusters/gcp-pumpkin/world-import-job.yaml | kubectl apply -f - && \
+kubectl -n gcp-pumpkin wait --for=condition=complete job/world-import --timeout=10m && \
+kubectl -n gcp-pumpkin logs job/world-import && \
 kubectl -n gcp-pumpkin delete job/world-import
-kubectl -n gcp-pumpkin scale statefulset/pumpkin --replicas=1
 ```
 
-## 3. Connect Locally via `kubectl port-forward`
+## 4. Connect (Friends via Cloudflare WARP)
 
-```sh
-kubectl -n gcp-pumpkin port-forward svc/pumpkin 25565:25565
-```
-
-Connect Minecraft Java Edition to `localhost:25565`.
-
-To stop the server when done:
-```sh
-kubectl -n gcp-pumpkin scale statefulset/pumpkin --replicas=0
-```
+1. Install the **Cloudflare WARP** client and log into your Zero Trust team (`parents-basement.win`).
+2. Turn WARP **ON**.
+3. Connect Minecraft Java Edition to **`10.6.65.10:25565`** (or `minecraft.parents-basement.win:25565` if DNS is pointed to `10.6.65.10`).

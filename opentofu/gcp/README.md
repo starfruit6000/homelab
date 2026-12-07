@@ -12,7 +12,7 @@ organizations/388691868909
 ├── testing/
 └── production/
     ├── net-prod-<hex>                  # Shared VPC host (vpc-prod, dual-stack gke-eu-west3 subnet)
-    └── gcp-pumpkin-<hex>               # Shared VPC service project (private GKE Autopilot cluster & GCS storage)
+    └── gcp-pumpkin-<hex>               # Shared VPC service project (GKE Autopilot cluster & GCS storage)
 ```
 
 | Stage | Path | GCS State Prefix (`state-fb107052ecea5c81`) | Owns |
@@ -22,7 +22,7 @@ organizations/388691868909
 | 2 | `2-environments/envs/{development,testing,production}/` | `2-environments/<env>` | Environment folders and folder-level IAM via `2-environments/modules/env_baseline` |
 | 3 | `3-networks-svpc/envs/{development,testing,production}/` | `3-networks-svpc/<env>` | Shared VPC host projects & subnets (`production`: `net-prod`, `vpc-prod`, `gke-eu-west3`; `development`/`testing`: placeholders) |
 | 4 | `4-projects/envs/{development,testing,production}/` | `4-projects/<env>` | Project factory: service projects, Shared VPC attachments, GKE Service Agent host IAM, project budgets (`development`/`testing`: placeholders) |
-| 5 | `5-app-infra/envs/{development,testing,production}/` | `5-app-infra/<env>` | Platform/workload infrastructure (`production`: private GKE Autopilot cluster, managed GCS bucket, Workload Identity; `development`/`testing`: placeholders) |
+| 5 | `5-app-infra/envs/{development,testing,production}/` | `5-app-infra/<env>` | Platform/workload infrastructure (`production`: GKE Autopilot cluster, Artifact Registry caches, managed GCS bucket, Workload Identity; `development`/`testing`: placeholders) |
 
 ## Identities
 

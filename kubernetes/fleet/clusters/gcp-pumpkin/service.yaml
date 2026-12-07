@@ -5,6 +5,9 @@ metadata:
   namespace: gcp-pumpkin
 spec:
   type: ClusterIP
+  # Fixed ClusterIP inside 10.6.64.0/20 so Cloudflare WARP private network route (10.6.65.10/32)
+  # stays constant across 0 <-> 1 scale-to-zero restarts.
+  clusterIP: 10.6.65.10
   selector:
     app.kubernetes.io/name: pumpkin
   ports:
