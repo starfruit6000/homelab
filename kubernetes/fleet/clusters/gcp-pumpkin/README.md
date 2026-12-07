@@ -42,6 +42,7 @@ Hold `minReplicas: 1` until `pumpkin-0` is Ready, then return `minReplicas` to `
 
 ```sh
 kubectl -n gcp-pumpkin patch hpa pumpkin --type=merge -p '{"spec":{"minReplicas":1}}' && \
+kubectl -n gcp-pumpkin scale statefulset/pumpkin --replicas=1 && \
 kubectl -n gcp-pumpkin rollout status statefulset/pumpkin --timeout=5m && \
 kubectl -n gcp-pumpkin patch hpa pumpkin --type=merge -p '{"spec":{"minReplicas":0}}'
 ```
