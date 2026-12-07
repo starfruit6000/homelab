@@ -20,8 +20,9 @@ spec:
           value: "1"
   behavior:
     scaleDown:
-      # Wait 5 minutes with 0 players before scaling the StatefulSet down to 0.
-      stabilizationWindowSeconds: 300
+      # 5-minute idle & startup grace window is computed in AutoscalingMetric PromQL;
+      # short stabilization window here prevents flapping.
+      stabilizationWindowSeconds: 60
       policies:
         - type: Pods
           value: 1

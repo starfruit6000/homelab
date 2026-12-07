@@ -38,13 +38,11 @@ kubectl apply -k kubernetes/fleet/clusters/gcp-pumpkin
 
 ### Start Server (Manual Start + Automatic 5-Minute Idle Shutdown)
 
-Hold `minReplicas: 1` until `pumpkin-0` is Ready, then return `minReplicas` to `0` so HPA's 5-minute `stabilizationWindowSeconds` shuts the server down automatically when 0 players are connected:
+`AutoscalingMetric` enforces a 5-minute startup grace window and a 5-minute post-disconnect idle window, so starting the server is a single command:
 
 ```sh
-kubectl -n gcp-pumpkin patch hpa pumpkin --type=merge -p '{"spec":{"minReplicas":1}}' && \
-kubectl -n gcp-pumpkin scale statefulset/pumpkin --replicas=1 && \
-kubectl -n gcp-pumpkin rollout status statefulset/pumpkin --timeout=5m && \
-kubectl -n gcp-pumpkin patch hpa pumpkin --type=merge -p '{"spec":{"minReplicas":0}}'
+kubectl -n gcp-pumpkin scale statefulset/pumpkin --replicas=1
+kubectl -n gcp-pumpkin rollout status statefulset/pumpkin --timeout=5m
 ```
 
 Check player metric & autoscaler status:

@@ -7,5 +7,11 @@ spec:
   metrics:
     - promql:
         name: players-online
+        # Stay at 1 if any player was online in the last 5m OR during the first 5m after boot
+        # (< 20 scrapes at 15s interval), then drop to 0 so HPA scales pumpkin down cleanly.
         query: |
-          max(minecraft_status_players_online_count{namespace="gcp-pumpkin"}) or vector(0)
+          clamp_max(
+            (max(max_over_time(minecraft_status_players_online_count{namespace="gcp-pumpkin"}[5m])) or vector(0))
+            + (max(count_over_time(minecraft_status_healthy{namespace="gcp-pumpkin"}[6m])) < bool 20),
+            1
+          ) or vector(0)
