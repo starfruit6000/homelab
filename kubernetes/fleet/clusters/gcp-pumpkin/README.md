@@ -15,11 +15,26 @@ gcloud container clusters get-credentials gcp-pumpkin \
 
 > Note: `service.yaml` is `ClusterIP` and Autopilot nodes are private (no GCP LoadBalancer, static IP, or Cloud NAT). Upstream images are pulled through Artifact Registry remote caches (`dockerhub` and `ghcr`).
 
-## 2. Deploy PumpkinMC
+## 2. Deploy PumpkinMC & Native Scale-to-Zero
 
 ```sh
 kubectl apply -k kubernetes/fleet/clusters/gcp-pumpkin
-kubectl -n gcp-pumpkin rollout status statefulset/pumpkin --timeout=5m
+```
+
+### Start Server (Manual Start + Automatic 5-Minute Idle Shutdown)
+
+Hold `minReplicas: 1` until `pumpkin-0` is Ready, then return `minReplicas` to `0` so HPA's 5-minute `stabilizationWindowSeconds` shuts the server down automatically when 0 players are connected:
+
+```sh
+kubectl -n gcp-pumpkin patch hpa pumpkin --type=merge -p '{"spec":{"minReplicas":1}}' && \
+kubectl -n gcp-pumpkin rollout status statefulset/pumpkin --timeout=5m && \
+kubectl -n gcp-pumpkin patch hpa pumpkin --type=merge -p '{"spec":{"minReplicas":0}}'
+```
+
+Check player metric & autoscaler status:
+```sh
+kubectl -n gcp-pumpkin describe autoscalingmetric pumpkin-players
+kubectl -n gcp-pumpkin describe hpa pumpkin
 ```
 
 ### Optional: Import an Existing World from GCS

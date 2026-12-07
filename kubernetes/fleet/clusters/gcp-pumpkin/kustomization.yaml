@@ -8,3 +8,6 @@ resources:
   - world-import-sa.yaml
   - statefulset.yaml
   - service.yaml
+  - podmonitoring.yaml
+  - autoscalingmetric.yaml
+  - hpa.yaml
