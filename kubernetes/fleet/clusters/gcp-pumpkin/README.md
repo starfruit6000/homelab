@@ -19,11 +19,12 @@ gcloud container clusters get-credentials gcp-pumpkin \
 2. In the tunnel's **Private Network** tab, add CIDR **`10.6.65.10/32`** (matches `service.yaml`'s fixed `clusterIP`).
 3. In **Settings → WARP Client → Device Settings → Split Tunnels**, make sure **`10.6.65.10/32`** is routed through WARP (if using Exclude mode, ensure `10.0.0.0/8` does not exclude `10.6.65.10/32`, or switch to Include mode and add `10.6.65.10/32`).
 4. *(Optional friendly hostname)* Point `minecraft.parents-basement.win` (`A` record, `proxied = false`) to `10.6.65.10` — only reachable by invited WARP clients.
-5. Create the Kubernetes Secret in `gcp-pumpkin`:
+5. Store the tunnel token in GCP Secret Manager (mounted directly into `cloudflared` via the GKE Secret Manager CSI driver — never stored in etcd or OpenTofu state):
    ```sh
-   kubectl apply -f kubernetes/fleet/clusters/gcp-pumpkin/namespace.yaml
-   kubectl -n gcp-pumpkin create secret generic cloudflared-tunnel \
-     --from-literal=token='<YOUR_CLOUDFLARE_TUNNEL_TOKEN>'
+   printf '%s' '<YOUR_CLOUDFLARE_TUNNEL_TOKEN>' | \
+     gcloud secrets versions add cloudflared-tunnel-token \
+       --project="${PUMPKIN_PROJECT_ID}" \
+       --data-file=-
    ```
 
 ## 3. Deploy PumpkinMC & Native Scale-to-Zero

@@ -5,6 +5,8 @@ resources:
   - computeclass.yaml
   - pvc.yaml
   - configmap.yaml
+  - pumpkin-sa.yaml
+  - secretproviderclass.yaml
   - world-import-sa.yaml
   - statefulset.yaml
   - service.yaml

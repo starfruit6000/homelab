@@ -14,6 +14,7 @@ spec:
       labels:
         app.kubernetes.io/name: pumpkin
     spec:
+      serviceAccountName: pumpkin
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 120
       nodeSelector:
@@ -127,12 +128,9 @@ spec:
             - --metrics
             - 0.0.0.0:2000
             - run
+            - --token-file
+            - /var/secrets/token
           env:
-            - name: TUNNEL_TOKEN
-              valueFrom:
-                secretKeyRef:
-                  name: cloudflared-tunnel
-                  key: token
             - name: HOME
               value: /tmp
           securityContext:
@@ -159,6 +157,9 @@ spec:
               cpu: 200m
               memory: 128Mi
           volumeMounts:
+            - name: cloudflared-secret
+              mountPath: /var/secrets
+              readOnly: true
             - name: tmp
               mountPath: /tmp
       volumes:
@@ -168,5 +169,11 @@ spec:
         - name: config
           configMap:
             name: pumpkin-config
+        - name: cloudflared-secret
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: cloudflared-tunnel
         - name: tmp
           emptyDir: {}

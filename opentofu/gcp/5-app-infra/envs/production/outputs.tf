@@ -27,3 +27,8 @@ output "ghcr_registry" {
   description = "Artifact Registry pull-through cache prefix for ghcr.io."
   value       = "${var.region}-docker.pkg.dev/${local.project_id}/${google_artifact_registry_repository.ghcr.repository_id}"
 }
+
+output "cloudflared_tunnel_secret_name" {
+  description = "Secret Manager resource name for the Cloudflare Tunnel token mounted via GKE Secret Manager CSI."
+  value       = google_secret_manager_secret.cloudflared_tunnel.name
+}
