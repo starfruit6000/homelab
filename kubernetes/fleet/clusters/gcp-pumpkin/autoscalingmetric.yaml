@@ -5,8 +5,7 @@ metadata:
   namespace: gcp-pumpkin
 spec:
   metrics:
-    - type: External
-      promql:
+    - promql:
         name: players-online
         query: |
           max(minecraft_status_players_online_count{namespace="gcp-pumpkin"}) or vector(0)
