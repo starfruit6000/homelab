@@ -3,12 +3,11 @@
   "build": {
     "dockerfile": "../Dockerfile",
     "context": "..",
-    "target": "development"
+    "target": "base"
   },
   "init": true,
   "mounts": [
-    "type=volume,source=homelab-development-${devcontainerId}-codex,target=/home/vscode/.codex",
-    "type=volume,source=homelab-development-${devcontainerId}-uv-cache,target=/home/vscode/.cache/uv"
+    "type=volume,source=homelab-development-${devcontainerId}-codex,target=/home/vscode/.codex"
   ],
   "runArgs": [
     "--secret",
@@ -20,7 +19,7 @@
     "ghcr.io/devcontainers/features/nix:1": {}
   },
   "remoteUser": "vscode",
-  "onCreateCommand": "sudo chown \"$(id -u):$(id -g)\" /home/vscode/.codex /home/vscode/.cache/uv",
+  "onCreateCommand": "sudo chown \"$(id -u):$(id -g)\" /home/vscode/.codex",
   "postCreateCommand": [
     "codex", "mcp", "add", "github",
     "--url", "https://api.githubcopilot.com/mcp/readonly",
