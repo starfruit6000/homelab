@@ -1,10 +1,6 @@
 {
   "name": "Homelab - Platform Maintenance",
-  "build": {
-    "dockerfile": "${localWorkspaceFolder}/.devcontainer/Dockerfile",
-    "context": "${localWorkspaceFolder}/.devcontainer",
-    "target": "base"
-  },
+  "image": "mcr.microsoft.com/devcontainers/base:trixie",
   "init": true,
   "features": {
     "ghcr.io/devcontainers/features/copilot-cli:1": {},
