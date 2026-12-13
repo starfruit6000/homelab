@@ -10,7 +10,7 @@ Repository guide for AI coding agents working in `homelab`.
 - `sops/` — **Active** SOPS-encrypted secrets managed under `.sops.yaml`.
 - `ansible/` — Kept for `money` (`ansible/money.yaml`) and planned MikroTik router/firewall configuration. Debian-host playbooks and roles (`dogs.yaml`, `echoes.yaml`, `clevis`, `common`, `ansible_managed`, `zfs`, `rke2`, `dac`, `alloy`) are **legacy/frozen** (archived on branch `legacy/debian`); do not add or modify `echoes`/`dogs` config here.
 - `debian-install/` — **Legacy/frozen** Debian preseed installer (replaced by NixOS).
-- `.github/workflows/` — **Active** CI/CD (GitHub Actions + GHCR). `.gitlab-ci.yml` is a legacy leftover; do not extend it.
+- `.github/workflows/` — **Active** CI/CD (GitHub Actions + GHCR).
 
 ## Hosts & Clusters
 

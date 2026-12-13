@@ -23,7 +23,7 @@ spec:
     domain: "cluster.local"
   sync:
     kind: OCIRepository
-    url: "oci://registry.gitlab.com/starfruit6000/homelab/fleet"
+    url: "oci://ghcr.io/starfruit6000/homelab/fleet"
     ref: "latest"
     path: "clusters/meddle"
   kustomize:
@@ -37,8 +37,8 @@ spec:
             value:
               provider: cosign
               matchOIDCIdentity:
-              - issuer: ^https://gitlab\.com$
-                subject: ^https://gitlab\.com/starfruit6000/homelab//\.gitlab-ci\.yml@refs/(heads|tags)/.*$
+              - issuer: ^https://token\.actions\.githubusercontent\.com$
+                subject: ^https://github\.com/starfruit6000/homelab/\.github/workflows/publish-oci\.yml@refs/(heads/main|tags/v.*)$
       - target:
           kind: Kustomization
         patch: |
