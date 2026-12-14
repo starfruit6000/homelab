@@ -4,7 +4,7 @@ Repository guide for AI coding agents working in `homelab`.
 
 ## Repository Map & Migration State
 
-- `nixos/` — **Active** target configuration for `echoes` and `dogs` (NixOS + RKE2).
+- `flake.nix` / `nixos/` — **Active** pinned Nix flake (devShell + NixOS configs) for `echoes` and `dogs` (NixOS + RKE2).
 - `kubernetes/` — **Active** Kubernetes manifests (FluxCD D2 reference architecture).
 - `opentofu/` — **Active** IaC (`cloudflare-static-records`, `gcp-lab-pl`, `gcp-org`, `grafana-cloud`, `keycloak`).
 - `sops/` — **Active** SOPS-encrypted secrets managed under `.sops.yaml`.
@@ -43,6 +43,6 @@ Repository guide for AI coding agents working in `homelab`.
 
 - **Commits & versioning:** Use **Conventional Commits** (`feat:`, `fix:`, `refactor:`, `chore:`, `docs:`, `!` for breaking changes) and strict SemVer (`vMAJOR.MINOR.PATCH`).
 - **Validation before finishing changes:**
-  - **NixOS:** Build affected VM configs (`nix-shell nixos/shell.nix --arg development true` then `nixos-build-vms nixos/network.nix`).
+  - **NixOS:** Enter the flake devShell (`nix develop`), check formatting (`nix fmt -- --fail-on-change`), and evaluate target `nixosConfigurations` (`dogs`, `echoes`, `dogs-local`, `echoes-local`).
   - **Kubernetes:** Run `kustomize build` on modified components/overlays.
   - **OpenTofu:** Run `tofu fmt -check` and `tofu validate` in modified stacks.
