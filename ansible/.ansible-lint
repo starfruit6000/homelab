@@ -1,0 +1,11 @@
+---
+# Active Ansible config (MikroTik); exclude frozen/decommissioned legacy Debian host configs
+exclude_paths:
+  - dogs.yaml
+  - echoes.yaml
+  - money.yaml
+  - roles/
+  - execution_environment/
+  - group_vars/
+  - inventory/
+offline: true
