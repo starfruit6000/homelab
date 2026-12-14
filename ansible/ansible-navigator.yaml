@@ -19,8 +19,8 @@ ansible-navigator:
         options: "Z"
   logging:
     level: critical
-    append: False
+    append: false
     file: /tmp/ansible-runner/log.txt
   mode: stdout
   playbook-artifact:
-    enable: False
+    enable: false
