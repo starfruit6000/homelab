@@ -5,6 +5,10 @@ resources:
   - namespace.yaml
   - serviceaccount.yaml
   - rbac.yaml
+  - networkpolicy.yaml
+  # Flux installs these before infra-configs publishes the HTTPRoute.
+  - api-key.yaml
+  - securitypolicy.yaml
   - deployment.yaml
   - service.yaml
 configMapGenerator:

@@ -15,6 +15,8 @@ disable_destructive = true
 
 # Enable only the core Kubernetes troubleshooting toolset.
 toolsets = ["core"]
+# Both tools require nodes/proxy, which is intentionally excluded from RBAC.
+disabled_tools = ["nodes_log", "nodes_stats_summary"]
 
 # Defense-in-depth client-side denial of sensitive kinds (also denied by RBAC).
 [[denied_resources]]
