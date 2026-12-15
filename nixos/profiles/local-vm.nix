@@ -1,4 +1,8 @@
-{ sshPort, apiPort }:
+{
+  cluster,
+  sshPort,
+  apiPort,
+}:
 let
   forward = hostPort: guestPort: {
     from = "host";
@@ -8,8 +12,13 @@ let
   };
 in
 {
+  imports = [ (import ../modules/vm-tank.nix { inherit cluster; }) ];
+
   virtualisation.vmVariant = {
-    services.rke2.extraFlags = [ "--tls-san=127.0.0.1" ];
+    services.rke2.extraFlags = [
+      "--tls-san=${cluster}"
+      "--tls-san=127.0.0.1"
+    ];
 
     virtualisation = {
       graphics = false;

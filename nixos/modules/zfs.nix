@@ -12,19 +12,12 @@
   # Use the runtime key file even for replicated encryption roots set to prompt.
   boot.zfs.requestEncryptionCredentials = false;
 
-  systemd.services.zfs-load-key = {
-    description = "Require encrypted tank datasets and unlock their encryption roots";
+  # The packaged zfs-load-key.service is masked. Unlock before zfs mount -a.
+  systemd.services.zfs-mount = {
     requires = [ "zfs-import-tank.service" ];
     after = [ "zfs-import-tank.service" ];
-    before = [ "zfs-mount.service" ];
-    requiredBy = [ "zfs-mount.service" ];
-    unitConfig.DefaultDependencies = false;
-    serviceConfig = {
-      Type = "oneshot";
-      RemainAfterExit = true;
-    };
     path = [ config.boot.zfs.package ];
-    script = ''
+    preStart = ''
       keyfile=/root/tank_keyfile
       if [[ ! -s "$keyfile" ]]; then
         echo "Missing or empty ZFS key file: $keyfile" >&2
@@ -58,11 +51,5 @@
     enable = true;
     interval = "monthly";
     pools = [ "tank" ];
-  };
-
-  services.smartd = {
-    enable = true;
-    autodetect = true;
-    defaults.autodetected = "-a -s (S/../.././02|L/../../6/03)";
   };
 }
