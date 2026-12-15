@@ -10,8 +10,6 @@
   networking.hostName = "echoes-local";
   networking.hostId = "e7fe6144";
 
-  homelab.osDisk = "/dev/vda";
-
   services.rke2.extraFlags = [
     "--tls-san=echoes-local"
   ];

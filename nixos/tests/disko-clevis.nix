@@ -11,44 +11,50 @@ let
   tangUrl = "http://${tangIp}:${toString tangPort}";
   targetIp = "192.168.1.3";
 
-  evalDiskoRoot =
+  # Exercise the shared layout on a disposable disk without the bare-metal profile.
+  testRoot = {
+    imports = [
+      disko.nixosModules.disko
+      ../modules/disko-root.nix
+      ../modules/clevis.nix
+    ];
+    disko.devices.disk.os.device = "/dev/vda";
+  };
+
+  evalRoot =
     osDisk:
-    let
-      eval = nixpkgs.lib.nixosSystem {
-        system = pkgs.stdenv.hostPlatform.system;
-        modules = [
-          disko.nixosModules.disko
-          ../modules/disko-root.nix
-          {
-            homelab.osDisk = osDisk;
-            system.stateVersion = "26.11";
-          }
-        ];
-      };
-    in
-    {
-      failedAssertions = map (a: a.message) (lib.filter (a: !a.assertion) eval.config.assertions);
-      warnings = eval.config.warnings;
+    nixpkgs.lib.nixosSystem {
+      system = pkgs.stdenv.hostPlatform.system;
+      modules = [
+        disko.nixosModules.disko
+        ../profiles/bare-metal.nix
+        {
+          homelab.osDisk = osDisk;
+          system.stateVersion = "26.11";
+        }
+      ];
     };
 
-  assertionCases = pkgs.writeText "disko-root-assertions.json" (
-    builtins.toJSON {
-      wwn = evalDiskoRoot "/dev/disk/by-id/wwn-0x5000c500deadbeef";
-      sda = evalDiskoRoot "/dev/sda";
-      rawNvme = evalDiskoRoot "/dev/nvme0n1";
-      validById = evalDiskoRoot "/dev/disk/by-id/nvme-Samsung_SSD_980_PRO_1TB_S5GXNF0R123456";
-      validVirtio = evalDiskoRoot "/dev/vda";
-      placeholder = evalDiskoRoot "/dev/disk/by-id/ata-REPLACE_WITH_DOGS_OS_DISK_ID";
-    }
-  );
+  valid = evalRoot "/dev/disk/by-id/nvme-Samsung_SSD_980_PRO_1TB_S5GXNF0R123456";
+  placeholder = evalRoot "/dev/disk/by-id/ata-REPLACE_WITH_DOGS_OS_DISK_ID";
+  invalid = evalRoot "/dev/vda";
+  accepts = valid.options.homelab.osDisk.type.check;
+  rejected = [
+    "/dev/disk/by-id/wwn-0x5000c500deadbeef"
+    "/dev/sda"
+    "/dev/nvme0n1"
+    "/dev/vda"
+    "/dev/vdb"
+    "/dev/disk/by-id/ata-example-part1"
+    "/dev/disk/by-id/nvme-example/../../sda"
+  ];
+  evaluates = drv: (builtins.tryEval drv.drvPath).success;
 
   installedTopLevel =
     (nixpkgs.lib.nixosSystem {
       system = pkgs.stdenv.hostPlatform.system;
       modules = [
-        disko.nixosModules.disko
-        ../modules/disko-root.nix
-        ../modules/clevis.nix
+        testRoot
         (
           { modulesPath, ... }:
           {
@@ -66,12 +72,6 @@ let
                 prefixLength = 24;
               }
             ];
-
-            homelab.osDisk = "/dev/vda";
-            homelab.clevis = {
-              enable = true;
-              inherit tangUrl;
-            };
 
             boot.loader = {
               efi.canTouchEfiVariables = false;
@@ -130,17 +130,9 @@ in
   nodes = {
     installer = {
       imports = [
-        disko.nixosModules.disko
-        ../modules/disko-root.nix
-        ../modules/clevis.nix
+        testRoot
         commonDiskConfig
       ];
-
-      homelab.osDisk = "/dev/vda";
-      homelab.clevis = {
-        enable = true;
-        inherit tangUrl;
-      };
 
       # Generate disko scripts without overriding the live installer's own rootfs.
       disko.enableConfig = false;
@@ -209,38 +201,17 @@ in
 
   testScript =
     { nodes, ... }:
+    assert lib.assertMsg (lib.all (path: !accepts path) rejected) "Unsafe OS disk path accepted";
+    assert valid.config.warnings == [ ];
+    assert lib.any (lib.hasInfix "REPLACE_WITH_") placeholder.config.warnings;
+    assert evaluates valid.config.system.build.diskoScript;
+    assert evaluates valid.config.system.build.format;
+    assert !(evaluates invalid.config.system.build.diskoScript);
+    assert !(evaluates invalid.config.system.build.format);
     ''
-      import json
       import os
       import subprocess
-      from pathlib import Path
       from tempfile import TemporaryDirectory
-
-      with subtest("Verify disko-root safety assertions and placeholder warnings"):
-          cases = json.loads(Path("${assertionCases}").read_text())
-
-          assert any(
-              "ZFS tank WWN drive" in msg for msg in cases["wwn"]["failedAssertions"]
-          ), f"Expected WWN assertion failure, got: {cases['wwn']}"
-
-          assert any(
-              "unstable /dev/sd*" in msg for msg in cases["sda"]["failedAssertions"]
-          ), f"Expected /dev/sd* assertion failure, got: {cases['sda']}"
-
-          assert any(
-              "/dev/disk/by-id/..." in msg for msg in cases["rawNvme"]["failedAssertions"]
-          ), f"Expected raw /dev/nvme0n1 assertion failure, got: {cases['rawNvme']}"
-
-          assert cases["validById"]["failedAssertions"] == [], cases["validById"]
-          assert cases["validById"]["warnings"] == [], cases["validById"]
-
-          assert cases["validVirtio"]["failedAssertions"] == [], cases["validVirtio"]
-          assert cases["validVirtio"]["warnings"] == [], cases["validVirtio"]
-
-          assert cases["placeholder"]["failedAssertions"] == [], cases["placeholder"]
-          assert any(
-              "REPLACE_WITH_" in msg for msg in cases["placeholder"]["warnings"]
-          ), f"Expected placeholder warning, got: {cases['placeholder']}"
 
       with TemporaryDirectory() as tmpdir:
           decoy_image = f"{tmpdir}/tank-decoy.qcow2"

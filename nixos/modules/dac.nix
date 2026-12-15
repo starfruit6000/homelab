@@ -40,6 +40,9 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    # The point-to-point link cannot reach Tang.
+    boot.initrd.systemd.network.wait-online.ignoredInterfaces = [ cfg.nic ];
+
     networking.interfaces.${cfg.nic} = {
       useDHCP = false;
       mtu = cfg.mtu;

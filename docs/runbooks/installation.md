@@ -2,6 +2,41 @@
 
 Run as `root` on the target host.
 
+## Encrypted OS disk on bare metal
+
+Skip this section for the local VMs. The QEMU launcher supplies their ext4 root.
+
+Before running disko on `dogs` or `echoes`, use the live ISO to check the hardware.
+
+```bash
+lsblk -d -o NAME,SIZE,MODEL,SERIAL,WWN
+ls -l /dev/disk/by-id/
+ip route get 10.5.137.3
+lspci -nnk | grep -A3 -i ethernet
+```
+
+1. Match the dedicated OS disk by model and serial. Check its WWN against every
+   `tank` member, since an ATA alias can point at the same disk as a WWN alias.
+   Replace `homelab.osDisk` in the host file with the whole disk's
+   `/dev/disk/by-id/ata-…` or `/dev/disk/by-id/nvme-…` path. Stop if the identity
+   is uncertain.
+2. Identify the management interface on the route to Tang. Include its kernel
+   driver in the host's `boot.initrd.availableKernelModules` if it is modular.
+   The initrd uses DHCP and ignores the private DAC link when waiting for a network.
+3. Keep the installation passphrase for recovery. After installing, use it for
+   the first boot. Verify that `disk-os-luks` belongs to the OS disk before
+   [enrolling Tang](https://manpages.debian.org/testing/clevis-luks/clevis-luks-bind.1.en.html).
+   Check the advertised signing key against a trusted fingerprint before accepting.
+
+```bash
+lsblk -s -o NAME,TYPE,SERIAL,WWN /dev/disk/by-partlabel/disk-os-luks
+clevis luks bind -d /dev/disk/by-partlabel/disk-os-luks tang '{"url":"http://10.5.137.3:7500"}'
+clevis luks list -d /dev/disk/by-partlabel/disk-os-luks
+```
+
+Reboot with console access and verify unattended unlock. The LUKS2 header holds
+the binding. Changing the Tang URL requires updating the binding on each host.
+
 ## ZFS pool and keyfile setup
 
 ### 1. Inspect disks
