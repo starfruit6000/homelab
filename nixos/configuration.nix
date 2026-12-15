@@ -1,5 +1,10 @@
 { pkgs, ... }:
 {
+  imports = [
+    ./modules/disko-root.nix
+    ./modules/clevis.nix
+  ];
+
   system.stateVersion = "26.11";
   nix.settings.experimental-features = [
     "nix-command"
