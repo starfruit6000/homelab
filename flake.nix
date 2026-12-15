@@ -27,7 +27,15 @@
     {
       formatter.${system} = pkgs.nixfmt-tree;
 
-      checks.${system}.zfs-pool-setup = pkgs.testers.runNixOSTest ./nixos/tests/zfs-pool-setup.nix;
+      checks.${system} = {
+        zfs-pool-setup = pkgs.testers.runNixOSTest {
+          imports = [ ./nixos/tests/zfs-pool-setup.nix ];
+          defaults.imports = [ disko.nixosModules.disko ];
+        };
+        disko-clevis = pkgs.testers.runNixOSTest (
+          import ./nixos/tests/disko-clevis.nix { inherit disko nixpkgs; }
+        );
+      };
 
       devShells.${system}.default = pkgs.mkShell {
         packages = with pkgs; [

@@ -35,3 +35,16 @@ jobs:
           enable_kvm: true
       - name: Run zfs-pool-setup NixOS test
         run: nix build -L --no-link .#checks.x86_64-linux.zfs-pool-setup
+
+  disko-clevis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31
+        with:
+          enable_kvm: true
+      - name: Run disko-clevis NixOS test
+        run: nix build -L --no-link .#checks.x86_64-linux.disko-clevis
