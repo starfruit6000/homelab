@@ -13,7 +13,7 @@ let
 in
 {
   virtualisation.vmVariant = {
-    imports = [ (import ../modules/vm-tank.nix { inherit cluster; }) ];
+    imports = [ ../modules/vm-tank.nix ];
 
     services.rke2.extraFlags = [
       "--tls-san=${cluster}"
