@@ -7,9 +7,9 @@
   "labels": [
     "dependencies"
   ],
-  "dependencyDashboardLabels": [
-    "dependencies"
-  ],
+  "dependencyDashboard": {
+    "labels": ["dependencies"]
+  },
   "prConcurrentLimit": 0,
   "prHourlyLimit": 0,
   "ignorePaths": [
