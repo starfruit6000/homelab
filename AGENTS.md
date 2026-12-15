@@ -16,8 +16,8 @@ Repository guide for AI coding agents working in `homelab`.
 
 | Host | Cluster | Role | Storage Layout |
 |---|---|---|---|
-| `echoes` (`echoes.home.parents-basement.win`) | `meddle` | Primary ZFS + RKE2 server (Intel VA-API/QSV transcoding) | OS on `/dev/nvme0n1`; 6-disk RAIDZ2 encrypted `tank` (`tank/active`, `tank/non-failover/meddle`) |
-| `dogs` (`dogs.home.parents-basement.win`) | `animals` | Secondary ZFS + RKE2 server (`syncoid` pull over IPv6 DAC link) | OS on dedicated boot disk; 8-disk RAIDZ2 encrypted `tank` (`tank/passive`) |
+| `echoes` (`echoes.home.parents-basement.win`) | `meddle` | Primary ZFS + RKE2 server (Intel VA-API/QSV transcoding) | OS on `/dev/nvme0n1`; 6-disk RAIDZ2 encrypted `tank` (`tank/v3`) |
+| `dogs` (`dogs.home.parents-basement.win`) | `animals` | Secondary ZFS + RKE2 server (IPv6 DAC link) | OS on dedicated boot disk; 8-disk RAIDZ2 encrypted `tank` (`tank/v3`) |
 | `money` | — | Standalone Debian host (EAC / NFS-TLS client) | Managed via `ansible/money.yaml` |
 
 ## FluxCD D2 Reference Architecture (`kubernetes/`)
