@@ -1,0 +1,29 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: kubernetes-mcp-server
+  annotations:
+    external-dns.kubernetes.io/cloudflare-proxied: "false"
+spec:
+  parentRefs:
+    - name: eg
+      namespace: envoy-gateway-system
+  hostnames:
+    - k8s-mcp${ROUTE_SUFFIX}.${HOMELAB_INTERNAL_SUBDOMAIN}
+  rules:
+    - timeouts:
+        request: 0s
+        backendRequest: 0s
+      matches:
+        - path:
+            type: PathPrefix
+            value: /mcp
+        - path:
+            type: PathPrefix
+            value: /.well-known/
+        - path:
+            type: Exact
+            value: /healthz
+      backendRefs:
+        - name: kubernetes-mcp-server
+          port: 8080
