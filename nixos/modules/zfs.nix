@@ -9,29 +9,49 @@
   # In nixos-26.11, pkgs.linuxPackages tracks the OpenZFS-compatible LTS kernel (6.18.x).
   boot.kernelPackages = lib.mkDefault pkgs.linuxPackages;
   boot.zfs.extraPools = [ "tank" ];
-  # Key loading is handled gracefully by zfs-load-key.service so boot never blocks
-  # if /root/tank_keyfile or the pool is not present yet.
-  boot.zfs.requestEncryptionCredentials = lib.mkDefault false;
+  # Use the runtime key file even for replicated encryption roots set to prompt.
+  boot.zfs.requestEncryptionCredentials = false;
 
   systemd.services.zfs-load-key = {
-    description = "Load ZFS encryption keys";
-    after = [ "zfs-import.target" ];
+    description = "Require encrypted tank datasets and unlock their encryption roots";
+    requires = [ "zfs-import-tank.service" ];
+    after = [ "zfs-import-tank.service" ];
     before = [ "zfs-mount.service" ];
-    wantedBy = [ "zfs-mount.service" ];
-    unitConfig = {
-      DefaultDependencies = false;
-      ConditionPathExists = "/root/tank_keyfile";
-    };
+    requiredBy = [ "zfs-mount.service" ];
+    unitConfig.DefaultDependencies = false;
     serviceConfig = {
       Type = "oneshot";
       RemainAfterExit = true;
     };
     path = [ config.boot.zfs.package ];
     script = ''
-      if zpool list -H tank >/dev/null 2>&1; then
-        zfs load-key -a
+      keyfile=/root/tank_keyfile
+      if [[ ! -s "$keyfile" ]]; then
+        echo "Missing or empty ZFS key file: $keyfile" >&2
+        exit 1
       fi
+
+      datasets=$(zfs list -Hr -t filesystem,volume -o name,encryptionroot,keystatus tank)
+      while IFS=$'\t' read -r dataset root status; do
+        if [[ -z "$root" || "$root" == "-" ]]; then
+          echo "Refusing to mount unencrypted dataset: $dataset" >&2
+          exit 1
+        fi
+
+        # Inherited keys are loaded once at the encryption root.
+        [[ "$dataset" == "$root" ]] || continue
+        if [[ "$status" == available ]]; then
+          zfs load-key -n -L "file://$keyfile" "$dataset"
+        else
+          zfs load-key -L "file://$keyfile" "$dataset"
+        fi
+      done <<< "$datasets"
     '';
+  };
+
+  systemd.services.rke2-server = {
+    requires = [ "zfs-mount.service" ];
+    after = [ "zfs-mount.service" ];
   };
 
   services.zfs.autoScrub = {
