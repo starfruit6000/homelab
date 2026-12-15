@@ -161,7 +161,7 @@ resource "google_container_cluster" "gcp_lab" {
 #     config_sync {
 #       enabled = true
 #       oci {
-#         sync_repo   = "oci://registry.gitlab.com/starfruit6000/homelab/fleet"
+#         sync_repo   = "oci://ghcr.io/starfruit6000/homelab/fleet"
 #         policy_dir  = "clusters/gcp-lab-pl"
 #         secret_type = "none"
 #       }
