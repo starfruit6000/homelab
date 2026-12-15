@@ -33,7 +33,7 @@ spec:
               mountPath: /data
       containers:
         - name: radarr
-          image: ghcr.io/home-operations/radarr:6.4.4@sha256:be53998a2d39cfa3c3315b70c7509a6a1f2a10c3aee9337653efc9f4c970430e
+          image: ghcr.io/home-operations/radarr:7.1.1@sha256:413f77b7d1620fab6cf6910f1872d86326d0f18bb6eef9c5c98cdbb497670a2c
           env:
             - name: RADARR__AUTH__APIKEY
               valueFrom:
