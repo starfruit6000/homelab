@@ -1,4 +1,6 @@
 {
+  imports = [ ../profiles/bare-metal.nix ];
+
   networking.hostName = "dogs";
   networking.hostId = "23bcd2d8";
 

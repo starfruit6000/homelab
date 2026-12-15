@@ -17,7 +17,10 @@
     role = "server";
     package = pkgs.rke2_1_37;
     cni = "cilium";
-    disable = [ "rke2-ingress-nginx" ];
+    disable = [
+      "rke2-ingress-nginx"
+      "rke2-traefik"
+    ];
     extraFlags = [ "--disable-kube-proxy" ];
     manifests.cilium.content = {
       apiVersion = "helm.cattle.io/v1";

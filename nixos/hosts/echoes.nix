@@ -1,5 +1,8 @@
 {
-  imports = [ ../modules/intel-gpu.nix ];
+  imports = [
+    ../profiles/bare-metal.nix
+    ../modules/intel-gpu.nix
+  ];
 
   networking.hostName = "echoes";
   networking.hostId = "6bba5d7b";

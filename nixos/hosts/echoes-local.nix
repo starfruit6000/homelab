@@ -1,4 +1,11 @@
 {
+  imports = [
+    (import ../profiles/local-vm.nix {
+      sshPort = 2223;
+      apiPort = 26443;
+    })
+  ];
+
   networking.hostName = "echoes-local";
   networking.hostId = "e7fe6144";
 
