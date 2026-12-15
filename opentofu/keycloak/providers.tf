@@ -19,11 +19,11 @@ terraform {
   required_providers {
     keycloak = {
       source  = "keycloak/keycloak"
-      version = "5.10.0"
+      version = "5.11.0"
     }
     kubernetes = {
       source  = "hashicorp/kubernetes"
-      version = "3.3.0"
+      version = "3.6.0"
     }
     sops = {
       source  = "carlpett/sops"
