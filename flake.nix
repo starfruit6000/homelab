@@ -22,6 +22,8 @@
     {
       formatter.${system} = pkgs.nixfmt-tree;
 
+      checks.${system}.zfs-pool-setup = pkgs.testers.runNixOSTest ./nixos/tests/zfs-pool-setup.nix;
+
       devShells.${system}.default = pkgs.mkShell {
         packages = with pkgs; [
           age
