@@ -10,8 +10,6 @@
   networking.hostName = "dogs-local";
   networking.hostId = "6b55b852";
 
-  homelab.osDisk = "/dev/vda";
-
   services.rke2.extraFlags = [
     "--tls-san=dogs-local"
   ];
