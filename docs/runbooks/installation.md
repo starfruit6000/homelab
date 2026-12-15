@@ -1,45 +1,10 @@
 # Installation
 
-Run as `root` on the target host.
+Run the commands as `root` in Bash. For `dogs` and `echoes`, start on the NixOS
+live ISO. For local VMs, start in the guest, inspect the disks, then skip to
+[ZFS setup](#zfs-pool-and-keyfile-setup). QEMU supplies the VM's ext4 root.
 
-## Encrypted OS disk on bare metal
-
-Skip this section for the local VMs. The QEMU launcher supplies their ext4 root.
-
-Before running disko on `dogs` or `echoes`, use the live ISO to check the hardware.
-
-```bash
-lsblk -d -o NAME,SIZE,MODEL,SERIAL,WWN
-ls -l /dev/disk/by-id/
-ip route get 10.5.137.3
-lspci -nnk | grep -A3 -i ethernet
-```
-
-1. Match the dedicated OS disk by model and serial. Check its WWN against every
-   `tank` member, since an ATA alias can point at the same disk as a WWN alias.
-   Replace `homelab.osDisk` in the host file with the whole disk's
-   `/dev/disk/by-id/ata-…` or `/dev/disk/by-id/nvme-…` path. Stop if the identity
-   is uncertain.
-2. Identify the management interface on the route to Tang. Include its kernel
-   driver in the host's `boot.initrd.availableKernelModules` if it is modular.
-   The initrd uses DHCP and ignores the private DAC link when waiting for a network.
-3. Keep the installation passphrase for recovery. After installing, use it for
-   the first boot. Verify that `disk-os-luks` belongs to the OS disk before
-   [enrolling Tang](https://manpages.debian.org/testing/clevis-luks/clevis-luks-bind.1.en.html).
-   Check the advertised signing key against a trusted fingerprint before accepting.
-
-```bash
-lsblk -s -o NAME,TYPE,SERIAL,WWN /dev/disk/by-partlabel/disk-os-luks
-clevis luks bind -d /dev/disk/by-partlabel/disk-os-luks tang '{"url":"http://10.5.137.3:7500"}'
-clevis luks list -d /dev/disk/by-partlabel/disk-os-luks
-```
-
-Reboot with console access and verify unattended unlock. The LUKS2 header holds
-the binding. Changing the Tang URL requires updating the binding on each host.
-
-## ZFS pool and keyfile setup
-
-### 1. Inspect disks
+## Inspect disks
 
 <!-- test:inspect-disks -->
 ```bash
@@ -47,7 +12,94 @@ lsblk -o NAME,SIZE,FSTYPE,MOUNTPOINTS,SERIAL,WWN
 ls -l /dev/disk/by-id/
 ```
 
-### 2. Create keyfile
+On bare metal, match the OS disk by serial and check its WWN against every
+`tank` member. An ATA alias and a WWN alias can identify the same drive.
+Stop if you cannot positively identify the OS disk.
+
+## Encrypted root on bare metal
+
+### 1. Check the route to Tang on the live ISO
+
+<!-- test:check-tang -->
+```bash
+(
+  set -e
+  ip route get "${TANG_HOST:-10.5.137.3}"
+  curl -fsS "http://${TANG_HOST:-10.5.137.3}:7500/adv" -o /dev/null
+  lspci -nnk | grep -A3 -i ethernet
+)
+```
+
+Check that the route uses the management interface. In `nixos/hosts/dogs.nix`
+or `nixos/hosts/echoes.nix`, set `homelab.osDisk` to the verified whole-disk
+`/dev/disk/by-id/ata-…` or `/dev/disk/by-id/nvme-…` path. Add the management
+NIC driver to `boot.initrd.availableKernelModules` if it is modular. The initrd
+uses DHCP and ignores the private DAC link.
+
+### 2. Check the encrypted root before enrollment
+
+Once disko has formatted and mounted the OS disk at `/mnt`, stay on the live
+ISO. Keep the LUKS passphrase for recovery. Confirm that mapper `root` points
+to `disk-os-luks` on the OS disk you identified above.
+
+<!-- test:inspect-root -->
+```bash
+(
+  set -e
+  lsblk -s -o NAME,TYPE,SERIAL,WWN /dev/disk/by-partlabel/disk-os-luks
+  cryptsetup isLuks --type luks2 /dev/disk/by-partlabel/disk-os-luks
+  cryptsetup status root
+)
+```
+
+### 3. Get the signing key on the Tang server
+
+From a trusted console on the Tang server, copy the SHA-256 thumbprint of
+the active signing key.
+
+<!-- test:tang-show-keys -->
+```bash
+tang-show-keys 7500
+```
+
+### 4. Bind the OS disk on the installer
+
+Return to the live ISO. Run this once for a fresh installation with `clevis`
+available. Paste the thumbprint, then enter the existing LUKS passphrase.
+Clevis verifies the server key and stores the binding in the LUKS2 header.
+
+<!-- test:bind-clevis -->
+```bash
+(
+  set -eu
+  read -r -p "Tang signing key thumbprint: " thp
+  [[ "$thp" =~ ^[A-Za-z0-9_-]{43}$ ]] || { echo "Invalid SHA-256 thumbprint" >&2; exit 1; }
+  url="http://${TANG_HOST:-10.5.137.3}:7500"
+  clevis luks bind -d /dev/disk/by-partlabel/disk-os-luks tang \
+    "{\"url\":\"$url\",\"thp\":\"$thp\"}"
+)
+```
+
+### 5. Verify the binding before and after boot
+
+Check for a `tang` entry with the expected URL before leaving the installer.
+
+<!-- test:verify-clevis -->
+```bash
+clevis luks list -d /dev/disk/by-partlabel/disk-os-luks
+```
+
+Finish installing NixOS and boot from the OS disk with console access. Verify
+that the host unlocks without input, then repeat the command above. If prompted
+for a passphrase, use the recovery passphrase and check the initrd driver, DHCP
+and route to Tang before rebooting again.
+
+## ZFS pool and keyfile setup
+
+On the installed host or local VM, repeat [disk inspection](#inspect-disks)
+before selecting the pool devices.
+
+### 1. Create keyfile
 
 <!-- test:create-keyfile -->
 ```bash
@@ -58,7 +110,7 @@ ls -l /dev/disk/by-id/
 )
 ```
 
-### 3. Create or import `tank`
+### 2. Create or import `tank`
 
 Set `TANK_VDEV` for a fresh pool:
 
@@ -104,7 +156,7 @@ zfs load-key tank
 zfs mount -a
 ```
 
-### 4. Reboot and verify
+### 3. Reboot and verify
 
 After rebooting:
 
