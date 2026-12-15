@@ -1,0 +1,46 @@
+{
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
+  };
+
+  outputs =
+    { nixpkgs, ... }:
+    let
+      system = "x86_64-linux";
+      pkgs = nixpkgs.legacyPackages.${system};
+
+      mkHost =
+        hostModule:
+        nixpkgs.lib.nixosSystem {
+          inherit system;
+          modules = [
+            ./nixos/configuration.nix
+            hostModule
+          ];
+        };
+    in
+    {
+      formatter.${system} = pkgs.nixfmt-tree;
+
+      devShells.${system}.default = pkgs.mkShell {
+        packages = with pkgs; [
+          age
+          ansible
+          fluxcd
+          kubectl
+          kubernetes-helm
+          kustomize
+          nixfmt
+          opentofu
+          sops
+        ];
+      };
+
+      nixosConfigurations = {
+        dogs = mkHost ./nixos/hosts/dogs.nix;
+        echoes = mkHost ./nixos/hosts/echoes.nix;
+        dogs-local = mkHost ./nixos/hosts/dogs-local.nix;
+        echoes-local = mkHost ./nixos/hosts/echoes-local.nix;
+      };
+    };
+}
