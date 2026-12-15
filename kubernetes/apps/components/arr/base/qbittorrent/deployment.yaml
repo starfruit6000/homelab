@@ -100,7 +100,7 @@ spec:
             failureThreshold: 3
 
         - name: gomplate-qbittorrent-config
-          image: hairyhenderson/gomplate:alpine@sha256:045133ce57ef6242787099a99362c4f5e02b6472f1466ddc84cb244426a87fef
+          image: hairyhenderson/gomplate:alpine@sha256:d2403a37221f2b784cafc8a1daf7ad2633fa696012ed58649a917fe91c108939
           env:
             - name: QBITTORRENT_PASS_HASH
               valueFrom:
@@ -127,7 +127,7 @@ spec:
 
       containers:
         - name: qbittorrent
-          image: ghcr.io/home-operations/qbittorrent:5.2.4@sha256:9307627e03981d5473aa31175ea76ed56ea3752333ca49d601b6af45e281e7ba
+          image: ghcr.io/home-operations/qbittorrent:5.3.1@sha256:fcdbc4ac4a66d8c205ac67e4fe1b578158aaee0a50369c3d04918977f4f359c4
           volumeMounts:
             - name: data
               mountPath: /data

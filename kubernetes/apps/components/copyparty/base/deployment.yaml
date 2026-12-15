@@ -21,7 +21,7 @@ spec:
         fsGroupChangePolicy: "OnRootMismatch"
       containers:
         - name: copyparty
-          image: docker.io/copyparty/dj:1.20.21@sha256:c94e99d2d0302e83ea0c25977fa8af9861ce41a805ec618084ab24614fcb0fb5
+          image: docker.io/copyparty/dj:1.20.29@sha256:a314a2345a47c4b8d901eda079b281cad74e4639c76575f344e72178f399c285
           securityContext:
             seccompProfile:
               type: RuntimeDefault
