@@ -2,4 +2,4 @@
 
 ## Runbooks
 
-- [Installation runbook](docs/runbooks/installation.md) — ZFS `tank` pool and keyfile provisioning for bare-metal hosts and local VMs
+- [Installation runbook](docs/runbooks/installation.md) — Clevis/Tang enrollment on bare metal and ZFS `tank` setup on hosts and local VMs

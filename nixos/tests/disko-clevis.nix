@@ -153,6 +153,7 @@ in
         curl
         gptfdisk
         nixos-install-tools
+        pciutils
         util-linux
       ];
 
@@ -177,7 +178,10 @@ in
       services.tang = {
         enable = true;
         listenStream = [ (toString tangPort) ];
-        ipAddressAllow = [ "192.168.1.0/24" ];
+        ipAddressAllow = [
+          "192.168.1.0/24"
+          "localhost"
+        ];
       };
       networking.firewall.allowedTCPPorts = [ tangPort ];
       environment.systemPackages = [ pkgs.curl ];
@@ -213,6 +217,12 @@ in
       import subprocess
       from tempfile import TemporaryDirectory
 
+      ${import ./runbook.nix}
+
+      # Keep the runbook commands intact. Only the server address and prompt
+      # responses differ in the isolated test network.
+      tang_env = "export TANG_HOST=${tangIp}\n"
+
       with TemporaryDirectory() as tmpdir:
           decoy_image = f"{tmpdir}/tank-decoy.qcow2"
           subprocess.run(
@@ -221,18 +231,17 @@ in
           )
           os.environ["NIX_DECOY_IMAGE"] = decoy_image
 
-          with subtest("Start Tang server and verify advertisement"):
+          with subtest("Check installer disks and connectivity to Tang"):
               tang.start()
               installer.start()
               tang.wait_for_unit("tangd.socket")
               tang.wait_for_unit("network.target")
-              tang.wait_until_succeeds("curl -sf ${tangUrl}/adv")
+              installer.wait_for_unit("multi-user.target")
+              installer.succeed("udevadm settle")
+              installer.succeed(blocks["inspect-disks"])
+              installer.wait_until_succeeds(tang_env + blocks["check-tang"])
 
           with subtest("Run disko layout and verify GPT, ESP, LUKS2, ext4, and decoy safety"):
-              installer.wait_for_unit("multi-user.target")
-              installer.wait_for_unit("network.target")
-              installer.succeed("udevadm settle")
-
               # Write sentinel bytes to the decoy ZFS drive to verify disko leaves it untouched.
               installer.succeed(
                   "printf 'ZFS_TANK_DECOY_UNTOUCHED' | dd of=/dev/disk/by-id/virtio-tank-decoy bs=24 count=1 conv=fsync"
@@ -245,8 +254,7 @@ in
               assert "EF00" in gpt_info and "disk-os-ESP" in gpt_info, gpt_info
               assert "disk-os-luks" in gpt_info, gpt_info
 
-              installer.succeed("cryptsetup isLuks --type luks2 /dev/disk/by-partlabel/disk-os-luks")
-              luks_status = installer.succeed("cryptsetup status root")
+              luks_status = installer.succeed(blocks["inspect-root"])
               assert "LUKS2" in luks_status and "discards" in luks_status, luks_status
 
               root_mnt = installer.succeed("findmnt -n -o SOURCE,FSTYPE /mnt").strip()
@@ -262,13 +270,13 @@ in
               installer.fail("blkid /dev/disk/by-id/virtio-tank-decoy")
 
           with subtest("Bind LUKS2 root volume to Tang with Clevis"):
-              installer.wait_until_succeeds("curl -sf ${tangUrl}/adv")
+              thumbprint = tang.succeed(blocks["tang-show-keys"]).strip()
+              assert re.fullmatch(r"[A-Za-z0-9_-]{43}", thumbprint), thumbprint
+              # IN_DISKO_TEST sets the disposable root passphrase to "disko".
               installer.succeed(
-                  """printf 'disko' | clevis luks bind -y -k - -d /dev/disk/by-partlabel/disk-os-luks tang '{"url":"${tangUrl}"}'"""
+                  tang_env + f"printf '%s\\n' {thumbprint} disko | " + blocks["bind-clevis"]
               )
-              bound_list = installer.succeed(
-                  "clevis luks list -d /dev/disk/by-partlabel/disk-os-luks"
-              )
+              bound_list = installer.succeed(blocks["verify-clevis"])
               assert "${tangUrl}" in bound_list, bound_list
               luks_dump = installer.succeed(
                   "cryptsetup luksDump /dev/disk/by-partlabel/disk-os-luks"
@@ -327,9 +335,7 @@ in
               target.succeed("test -f /boot/EFI/systemd/systemd-bootx64.efi")
               target.succeed("command -v clevis")
 
-              bound_list = target.succeed(
-                  "clevis luks list -d /dev/disk/by-partlabel/disk-os-luks"
-              )
+              bound_list = target.succeed(blocks["verify-clevis"])
               assert "${tangUrl}" in bound_list, bound_list
 
               decoy_head = target.succeed(
