@@ -12,9 +12,9 @@ let
   };
 in
 {
-  imports = [ (import ../modules/vm-tank.nix { inherit cluster; }) ];
-
   virtualisation.vmVariant = {
+    imports = [ (import ../modules/vm-tank.nix { inherit cluster; }) ];
+
     services.rke2.extraFlags = [
       "--tls-san=${cluster}"
       "--tls-san=127.0.0.1"
