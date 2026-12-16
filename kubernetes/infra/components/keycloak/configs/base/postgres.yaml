@@ -9,7 +9,6 @@ spec:
     pvcTemplate:
       accessModes:
         - ReadWriteOnce
-      storageClassName: zfstank-non-failover
       resources:
         requests:
           storage: 10Gi
