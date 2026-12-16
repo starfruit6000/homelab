@@ -1,0 +1,30 @@
+# Kubernetes MCP Server v0.2.0 runtime configuration (TOML).
+# Runtime options (port, read_only, etc.) live here; v0.2.0 only accepts
+# --config / --config-dir / --version on the CLI.
+port = "8080"
+bind_address = "0.0.0.0"
+stateless = true
+
+# Pin in-cluster ServiceAccount auth and disallow incoming bearer token passthrough.
+cluster_provider_strategy = "in-cluster"
+cluster_auth_mode = "kubeconfig"
+
+# Enforce read-only mode in the MCP server (in addition to Kubernetes RBAC).
+read_only = true
+disable_destructive = true
+
+# Enable only the core Kubernetes troubleshooting toolset.
+toolsets = ["core"]
+# Both tools require nodes/proxy, which is intentionally excluded from RBAC.
+disabled_tools = ["nodes_log", "nodes_stats_summary"]
+
+# Defense-in-depth client-side denial of sensitive kinds (also denied by RBAC).
+[[denied_resources]]
+group = ""
+version = "v1"
+kind = "Secret"
+
+[[denied_resources]]
+group = "seaweed.seaweedfs.com"
+version = "v1"
+kind = "S3Credentials"
