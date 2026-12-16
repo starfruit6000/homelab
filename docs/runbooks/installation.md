@@ -1,10 +1,8 @@
 # Installation
 
-Run as `root` on the target host.
+Run as `root` in Bash. Local VMs skip to [ZFS setup](#zfs-pool-and-keyfile-setup) after disk inspection.
 
-## ZFS pool and keyfile setup
-
-### 1. Inspect disks
+## Inspect disks
 
 <!-- test:inspect-disks -->
 ```bash
@@ -12,7 +10,69 @@ lsblk -o NAME,SIZE,FSTYPE,MOUNTPOINTS,SERIAL,WWN
 ls -l /dev/disk/by-id/
 ```
 
-### 2. Create keyfile
+## Encrypted root on bare metal
+
+### 1. Live ISO — Tang connectivity and NIC driver
+
+<!-- test:check-tang -->
+```bash
+(
+  set -e
+  ip route get "${TANG_HOST:-10.5.137.3}"
+  curl -fsS "http://${TANG_HOST:-10.5.137.3}:7500/adv" -o /dev/null
+  lspci -nnk | grep -A3 -i ethernet
+)
+```
+
+In `nixos/hosts/<host>.nix`, set `homelab.osDisk` to the whole-disk ATA or NVMe
+by-id path. Exclude `tank` members by WWN. Add the management NIC driver to
+`boot.initrd.availableKernelModules` if modular.
+
+### 2. Live ISO — verify LUKS2 after disko
+
+<!-- test:inspect-root -->
+```bash
+(
+  set -e
+  lsblk -s -o NAME,TYPE,SERIAL,WWN /dev/disk/by-partlabel/disk-os-luks
+  cryptsetup isLuks --type luks2 /dev/disk/by-partlabel/disk-os-luks
+  cryptsetup status root
+)
+```
+
+### 3. Tang server — signing key thumbprint
+
+<!-- test:tang-show-keys -->
+```bash
+tang-show-keys 7500
+```
+
+### 4. Live ISO — bind root to Tang
+
+Keep the LUKS passphrase for recovery.
+
+<!-- test:bind-clevis -->
+```bash
+(
+  set -eu
+  read -r -p "Tang signing key thumbprint: " thp
+  [[ "$thp" =~ ^[A-Za-z0-9_-]{43}$ ]] || { echo "Invalid SHA-256 thumbprint" >&2; exit 1; }
+  url="http://${TANG_HOST:-10.5.137.3}:7500"
+  clevis luks bind -d /dev/disk/by-partlabel/disk-os-luks tang \
+    "{\"url\":\"$url\",\"thp\":\"$thp\"}"
+)
+```
+
+### 5. Verify the binding before and after the first unattended boot
+
+<!-- test:verify-clevis -->
+```bash
+clevis luks list -d /dev/disk/by-partlabel/disk-os-luks
+```
+
+## ZFS pool and keyfile setup
+
+### 1. Create keyfile
 
 <!-- test:create-keyfile -->
 ```bash
@@ -23,9 +83,9 @@ ls -l /dev/disk/by-id/
 )
 ```
 
-### 3. Create or import `tank`
+### 2. Create or import `tank`
 
-Set `TANK_VDEV` for a fresh pool:
+#### New pool
 
 ```bash
 # Local VM
@@ -39,8 +99,6 @@ TANK_VDEV=(
   ...
 )
 ```
-
-Create the encrypted pool and `tank/v3` dataset:
 
 <!-- test:create-pool -->
 ```bash
@@ -61,7 +119,7 @@ Create the encrypted pool and `tank/v3` dataset:
 )
 ```
 
-Or import an existing pool:
+#### Existing pool
 
 ```bash
 zpool import -f tank
@@ -69,9 +127,7 @@ zfs load-key tank
 zfs mount -a
 ```
 
-### 4. Reboot and verify
-
-After rebooting:
+### 3. Reboot and verify
 
 <!-- test:verify-pool -->
 ```bash
