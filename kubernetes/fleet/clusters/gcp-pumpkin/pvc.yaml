@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pumpkin-data
+  namespace: gcp-pumpkin
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: dynamic-rwo
+  resources:
+    requests:
+      storage: 20Gi
