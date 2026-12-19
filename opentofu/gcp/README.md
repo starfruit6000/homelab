@@ -1,6 +1,6 @@
 # GCP Landing Zone
 
-OpenTofu landing zone for Google Cloud modeled after Google's [`terraform-example-foundation`](https://github.com/terraform-google-modules/terraform-example-foundation), sized to a three-project platform/production footprint (`state` + `net-prod` + `gcp-pumpkin`) to fit a 5-project billing quota.
+OpenTofu landing zone for Google Cloud modeled after Google's [`terraform-example-foundation`](https://github.com/terraform-google-modules/terraform-example-foundation), with five projects under the five-project billing quota.
 
 ## Organization & Stage Layout
 
@@ -9,9 +9,11 @@ organizations/388691868909
 ├── common/
 │   └── state-986ecc0fd7e6ac68          # OpenTofu GCS state, quota project, tfplans, Cloud Build SAs & Pub/Sub
 ├── development/
+│   └── homelab-dev-<hex>               # Local RKE2 Velero backups
 ├── testing/
 └── production/
     ├── net-prod-<hex>                  # Shared VPC host (vpc-prod, dual-stack gke-eu-west3 subnet)
+    ├── homelab-prod-<hex>              # Production RKE2 Velero backups
     └── gcp-pumpkin-<hex>               # Shared VPC service project (GKE Autopilot cluster & GCS storage)
 ```
 
@@ -21,8 +23,8 @@ organizations/388691868909
 | 1 | `1-org/envs/shared/` | `1-org` | Baseline & EU data residency (`in:eu-locations`) Org Policies, org monthly budget (150 PLN), org-level read-only IAM |
 | 2 | `2-environments/envs/{development,testing,production}/` | `2-environments/<env>` | Environment folders and folder-level IAM via `2-environments/modules/env_baseline` |
 | 3 | `3-networks-svpc/envs/{development,testing,production}/` | `3-networks-svpc/<env>` | Shared VPC host projects & subnets (`production`: `net-prod`, `vpc-prod`, `gke-eu-west3`; `development`/`testing`: placeholders) |
-| 4 | `4-projects/envs/{development,testing,production}/` | `4-projects/<env>` | Project factory: service projects, Shared VPC attachments, GKE Service Agent host IAM, project budgets (`development`/`testing`: placeholders) |
-| 5 | `5-app-infra/envs/{development,testing,production}/` | `5-app-infra/<env>` | Platform/workload infrastructure (`production`: GKE Autopilot cluster, Artifact Registry caches, managed GCS bucket, Workload Identity; `development`/`testing`: placeholders) |
+| 4 | `4-projects/envs/{development,testing,production}/` | `4-projects/<env>` | Homelab backup projects in development and production, plus Pumpkin, its Shared VPC attachment, host IAM and budget in production |
+| 5 | `5-app-infra/envs/{development,testing,production}/` | `5-app-infra/<env>` | [Velero buckets and federation](5-app-infra/modules/velero-gcs/README.md) in development and production, plus Pumpkin GKE, registry caches, storage, secrets and Workload Identity in production |
 
 ## Identities
 

@@ -1,4 +1,3 @@
-# Stage 5: Development Application Infrastructure (placeholder — 0 resources).
 terraform {
   backend "gcs" {
     bucket = "state-fb107052ecea5c81"
@@ -14,8 +13,10 @@ terraform {
   required_version = ">= 1.16.0"
 }
 
-provider "google" {
-  region                = "europe-west3"
-  billing_project       = "state-986ecc0fd7e6ac68"
-  user_project_override = true
+data "terraform_remote_state" "projects" {
+  backend = "gcs"
+  config = {
+    bucket = "state-fb107052ecea5c81"
+    prefix = "4-projects/development"
+  }
 }

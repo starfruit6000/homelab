@@ -194,6 +194,7 @@ resource "google_billing_budget" "pumpkin_monthly" {
 
 output "project_ids" {
   value = {
-    gcp-pumpkin = google_project.gcp_pumpkin.project_id
+    gcp-pumpkin  = google_project.gcp_pumpkin.project_id
+    homelab-prod = google_project.homelab.project_id
   }
 }

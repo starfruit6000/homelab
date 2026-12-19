@@ -1,4 +1,3 @@
-# Stage 4: Development Projects (placeholder — 0 projects until development workloads are added).
 terraform {
   backend "gcs" {
     bucket = "state-fb107052ecea5c81"
@@ -8,6 +7,10 @@ terraform {
     google = {
       source  = "hashicorp/google"
       version = "~> 8.0"
+    }
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.9"
     }
   }
 
@@ -20,6 +23,29 @@ provider "google" {
   user_project_override = true
 }
 
+data "terraform_remote_state" "bootstrap" {
+  backend = "gcs"
+  config = {
+    bucket = "state-fb107052ecea5c81"
+    prefix = "state-fb107052ecea5c81"
+  }
+}
+
+data "terraform_remote_state" "env_dev" {
+  backend = "gcs"
+  config = {
+    bucket = "state-fb107052ecea5c81"
+    prefix = "2-environments/development"
+  }
+}
+
+locals {
+  billing_account = data.terraform_remote_state.bootstrap.outputs.billing_account_id
+  dev_folder_id   = data.terraform_remote_state.env_dev.outputs.env_folder_id
+}
+
 output "project_ids" {
-  value = {}
+  value = {
+    homelab-dev = google_project.homelab.project_id
+  }
 }
