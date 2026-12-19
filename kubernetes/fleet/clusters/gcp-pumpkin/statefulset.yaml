@@ -1,0 +1,189 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: pumpkin
+  namespace: gcp-pumpkin
+spec:
+  serviceName: pumpkin
+  podManagementPolicy: OrderedReady
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pumpkin
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: pumpkin
+    spec:
+      serviceAccountName: pumpkin
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 120
+      nodeSelector:
+        cloud.google.com/compute-class: arm64-axion
+      tolerations:
+        - key: kubernetes.io/arch
+          operator: Equal
+          value: arm64
+          effect: NoSchedule
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 2613
+        runAsGroup: 2613
+        fsGroup: 2613
+        fsGroupChangePolicy: OnRootMismatch
+      initContainers:
+        - name: seed-config
+          image: europe-west3-docker.pkg.dev/gcp-pumpkin-61b59acf0c1e9b23/dockerhub/library/busybox:1.37
+          command:
+            - sh
+            - -ceu
+            - |
+              if [ ! -f /pumpkin/pumpkin.toml ]; then
+                cp /config/pumpkin.toml /pumpkin/pumpkin.toml
+              fi
+              # One-shot ownership normalization after world-import (runs as UID 65534:2613)
+              # so PumpkinMC (UID 2613) can save level.dat without EPERM.
+              if [ -f /pumpkin/world/level.dat ] && [ "$(stat -c %u /pumpkin/world/level.dat)" != "2613" ]; then
+                rm -rf /pumpkin/world.chown
+                cp -r /pumpkin/world /pumpkin/world.chown
+                rm -rf /pumpkin/world
+                mv /pumpkin/world.chown /pumpkin/world
+              fi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          volumeMounts:
+            - name: data
+              mountPath: /pumpkin
+            - name: config
+              mountPath: /config
+              readOnly: true
+      containers:
+        - name: pumpkin
+          image: europe-west3-docker.pkg.dev/gcp-pumpkin-61b59acf0c1e9b23/ghcr/pumpkin-mc/pumpkin:master
+          imagePullPolicy: IfNotPresent
+          workingDir: /pumpkin
+          stdin: true
+          stdinOnce: false
+          tty: true
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          ports:
+            - name: minecraft
+              containerPort: 25565
+              protocol: TCP
+          startupProbe:
+            tcpSocket:
+              port: minecraft
+            periodSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            tcpSocket:
+              port: minecraft
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          volumeMounts:
+            - name: data
+              mountPath: /pumpkin
+        - name: mc-monitor
+          image: europe-west3-docker.pkg.dev/gcp-pumpkin-61b59acf0c1e9b23/dockerhub/itzg/mc-monitor:latest
+          args:
+            - export-for-prometheus
+            - --servers
+            - 127.0.0.1:25565
+            - --port
+            - "8080"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          ports:
+            - name: metrics
+              containerPort: 8080
+              protocol: TCP
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+        - name: cloudflared
+          image: europe-west3-docker.pkg.dev/gcp-pumpkin-61b59acf0c1e9b23/dockerhub/cloudflare/cloudflared:latest
+          args:
+            - tunnel
+            - --no-autoupdate
+            - --edge-ip-version
+            - "4"
+            - --metrics
+            - 0.0.0.0:2000
+            - run
+            - --token-file
+            - /var/secrets/token
+          env:
+            - name: HOME
+              value: /tmp
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          ports:
+            - name: cf-metrics
+              containerPort: 2000
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: cf-metrics
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+          volumeMounts:
+            - name: cloudflared-secret
+              mountPath: /var/secrets
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: pumpkin-data
+        - name: config
+          configMap:
+            name: pumpkin-config
+        - name: cloudflared-secret
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: cloudflared-tunnel
+        - name: tmp
+          emptyDir: {}

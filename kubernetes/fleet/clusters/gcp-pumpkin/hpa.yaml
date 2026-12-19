@@ -1,0 +1,29 @@
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: pumpkin
+  namespace: gcp-pumpkin
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: StatefulSet
+    name: pumpkin
+  minReplicas: 0
+  maxReplicas: 1
+  metrics:
+    - type: External
+      external:
+        metric:
+          name: autoscaling.gke.io|pumpkin-players|players-online
+        target:
+          type: Value
+          value: "1"
+  behavior:
+    scaleDown:
+      # 5-minute idle & startup grace window is computed in AutoscalingMetric PromQL;
+      # short stabilization window here prevents flapping.
+      stabilizationWindowSeconds: 60
+      policies:
+        - type: Pods
+          value: 1
+          periodSeconds: 15

@@ -1,0 +1,20 @@
+data "terraform_remote_state" "bootstrap" {
+  backend = "gcs"
+  config = {
+    bucket = var.state_bucket
+    prefix = var.bootstrap_state_prefix
+  }
+}
+
+data "terraform_remote_state" "env_prod" {
+  backend = "gcs"
+  config = {
+    bucket = var.state_bucket
+    prefix = var.env_state_prefix
+  }
+}
+
+locals {
+  billing_account = data.terraform_remote_state.bootstrap.outputs.billing_account_id
+  prod_folder_id  = data.terraform_remote_state.env_prod.outputs.env_folder_id
+}
