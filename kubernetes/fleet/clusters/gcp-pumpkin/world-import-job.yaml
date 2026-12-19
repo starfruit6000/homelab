@@ -36,7 +36,7 @@ spec:
         fsGroupChangePolicy: OnRootMismatch
       containers:
         - name: importer
-          image: gcr.io/google.com/cloudsdktool/google-cloud-cli:slim
+          image: gcr.io/google.com/cloudsdktool/google-cloud-cli:slim@sha256:9ed9e7ffcc8e6530b02a7573bdeb7b089933247d4cd69115ed983bce21b8ce77
           env:
             # Supports a GCS folder prefix (gs://bucket/world) or an archive (.tar.gz/.tgz/.zip).
             - name: WORLD_GCS_URI
