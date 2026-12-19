@@ -100,7 +100,7 @@ spec:
             failureThreshold: 3
 
         - name: gomplate-qbittorrent-config
-          image: hairyhenderson/gomplate:alpine@sha256:d2403a37221f2b784cafc8a1daf7ad2633fa696012ed58649a917fe91c108939
+          image: hairyhenderson/gomplate:alpine@sha256:0ecdf313154890064ba890e5bf7613f5cb834f65ac51530294ee4746cda45c81
           env:
             - name: QBITTORRENT_PASS_HASH
               valueFrom:
