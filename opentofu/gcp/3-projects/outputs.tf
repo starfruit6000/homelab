@@ -1,3 +1,7 @@
+output "default_region" {
+  value = local.bootstrap.default_region
+}
+
 output "projects" {
   value = {
     for k, m in module.projects : k => {

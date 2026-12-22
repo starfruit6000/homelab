@@ -12,11 +12,4 @@ locals {
     "storage.publicAccessPrevention",
     "storage.uniformBucketLevelAccess",
   ])
-
-  list_org_policies = {
-    "gcp.resourceLocations" = {
-      allow = ["in:eu-locations"]
-      deny  = []
-    }
-  }
 }

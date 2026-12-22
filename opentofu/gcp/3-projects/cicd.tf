@@ -105,7 +105,7 @@ resource "google_cloudbuild_trigger" "plan_pr" {
   description     = "OpenTofu PR plan for opentofu/gcp/4-app-infra/${each.key}."
   service_account = module.projects[each.key].service_account_name
   filename        = "cloudbuild/opentofu-plan.yaml"
-  included_files  = ["opentofu/gcp/4-app-infra/${each.key}/**"]
+  included_files  = ["opentofu/gcp/4-app-infra/${each.key}/**", "opentofu/gcp/4-app-infra/modules/**"]
 
   repository_event_config {
     repository = local.repo_id
@@ -138,7 +138,7 @@ resource "google_cloudbuild_trigger" "plan_main" {
   description     = "OpenTofu main plan and approval handoff for opentofu/gcp/4-app-infra/${each.key}."
   service_account = module.projects[each.key].service_account_name
   filename        = "cloudbuild/opentofu-plan.yaml"
-  included_files  = ["opentofu/gcp/4-app-infra/${each.key}/**"]
+  included_files  = ["opentofu/gcp/4-app-infra/${each.key}/**", "opentofu/gcp/4-app-infra/modules/**"]
 
   repository_event_config {
     repository = local.repo_id

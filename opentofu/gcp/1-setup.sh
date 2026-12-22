@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/1-cicd"
 
 SEED_PROJECT_ID=$(tofu -chdir=../0-bootstrap output -raw seed_project_id)
 STATE_BUCKET=$(tofu -chdir=../0-bootstrap output -raw state_bucket)

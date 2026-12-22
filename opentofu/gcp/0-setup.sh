@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/0-bootstrap"
 
 gcloud config unset project
 rm -f "$HOME/.config/gcloud/application_default_credentials.json"
