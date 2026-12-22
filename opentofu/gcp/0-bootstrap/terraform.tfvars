@@ -1,0 +1,5 @@
+org_id               = "525571799023"
+billing_account      = "011357-BE8D2E-C2A718"
+group_org_admins     = "gcp-organization-admins@michalek.sh"
+group_billing_admins = "gcp-billing-admins@michalek.sh"
+default_region       = "europe-west10"
