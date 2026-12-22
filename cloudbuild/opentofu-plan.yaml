@@ -1,35 +1,30 @@
-# Stage 1: Automatic read-only OpenTofu plan (runs as tofu-plan SA).
-# - On PR triggers: leave _APPLY_TRIGGER empty to plan only.
-# - On main triggers: if changes exist (exit code 2), uploads an immutable tfplan + plan.txt
-#   to GCS and invokes the approval-gated apply trigger with the exact COMMIT_SHA and SHA256.
+# On PR triggers: only plan
+# On main triggers: if changes exist, upload the tfplan and plan.txt to a bucket
 options:
   logging: CLOUD_LOGGING_ONLY
 
 substitutions:
-  _TOFU_IMAGE: "ghcr.io/opentofu/opentofu:latest"
   _WORKDIR: ""
-  _ENV: ""
+  _STAGE: ""
   _PLAN_BUCKET: ""
   _APPLY_TRIGGER: ""
-  _TF_VAR_ARGS: ""
 
 steps:
   - id: tofu-plan
-    name: "${_TOFU_IMAGE}"
+    name: ghcr.io/opentofu/opentofu:1.13.11@sha256:5223c0208298aa2af371ed072cb2401b60823c5508e56060d0b89d60c19a691f
     entrypoint: sh
     args:
       - -eu
       - -c
       - |
-        tofu -chdir="${_WORKDIR}" init -input=false ${_TF_VAR_ARGS}
+        tofu -chdir="${_WORKDIR}" init -input=false -lockfile=readonly
 
         set +e
         tofu -chdir="${_WORKDIR}" plan \
           -input=false \
           -lock=false \
           -detailed-exitcode \
-          -out=/workspace/tfplan \
-          ${_TF_VAR_ARGS}
+          -out=/workspace/tfplan
         rc=$$?
         set -e
 
@@ -48,7 +43,7 @@ steps:
         fi
 
   - id: upload-plan-and-queue-apply
-    name: gcr.io/google.com/cloudsdktool/google-cloud-cli:slim
+    name: gcr.io/cloud-builders/gcloud:latest@sha256:9dbfff03c99ecaf0c49f50503fac6b739495f68ad8c31b7409ce76bdf4dedfb2
     entrypoint: bash
     args:
       - -ceu
@@ -64,7 +59,7 @@ steps:
           exit 0
         fi
 
-        plan_prefix="${_ENV}/${BUILD_ID}"
+        plan_prefix="${_STAGE}/${BUILD_ID}"
         plan_sha256="$$(cat /workspace/plan.sha256)"
 
         gcloud storage cp /workspace/tfplan "gs://${_PLAN_BUCKET}/$${plan_prefix}/tfplan"
