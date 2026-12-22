@@ -42,3 +42,14 @@ gcloud config unset project &&
     GOOGLE_IMPERSONATE_SERVICE_ACCOUNT="$TERRAFORM_SA_EMAIL" tofu -chdir=1-cicd apply
 )
 ```
+
+## Downstream stages (`2-org`, `3-projects`)
+
+1. Update state bucket reference in downstream stages:
+
+```bash
+STATE_BUCKET=$(tofu -chdir=0-bootstrap output -raw state_bucket) &&
+  for FILE in 2-org/*.tf.example 3-projects/*.tf.example; do
+    sed "s/REPLACE_WITH_STATE_BUCKET/$STATE_BUCKET/" "$FILE" > "${FILE%.example}"
+  done
+```

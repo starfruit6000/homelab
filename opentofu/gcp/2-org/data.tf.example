@@ -1,0 +1,7 @@
+data "terraform_remote_state" "bootstrap" {
+  backend = "gcs"
+  config = {
+    bucket = "REPLACE_WITH_STATE_BUCKET"
+    prefix = "0-bootstrap"
+  }
+}
