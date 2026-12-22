@@ -11,7 +11,8 @@ Stages 0-bootstrap and 1-cicd are initially applied manually but subsequent stag
 1. Run in Cloud Shell after cloning the repo:
 
 ```bash
-tofu -chdir=0-bootstrap init -lockfile=readonly &&
+gcloud config unset project &&
+  tofu -chdir=0-bootstrap init -lockfile=readonly &&
   tofu -chdir=0-bootstrap apply &&
   STATE_BUCKET=$(tofu -chdir=0-bootstrap output -raw state_bucket) &&
   sed "s/REPLACE_WITH_STATE_BUCKET/$STATE_BUCKET/" 0-bootstrap/backend.tf.example > 0-bootstrap/backend.tf &&
