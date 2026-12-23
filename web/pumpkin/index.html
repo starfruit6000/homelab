@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src 'self' https://accounts.google.com/gsi/ https://*.run.app; img-src 'self' data:; base-uri 'self'; form-action 'none';"
+    />
+    <title>PumpkinMC Server Control</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <main class="container">
+      <header class="page-header">
+        <div class="title-block">
+          <h1 id="server-name">PumpkinMC</h1>
+          <p class="subtitle">On-demand Minecraft: Java Edition server control</p>
+        </div>
+
+        <div id="user-bar" class="user-bar" hidden>
+          <span id="user-badge" class="user-badge"></span>
+          <button id="sign-out-btn" class="btn btn-secondary btn-sm" type="button">
+            Sign Out
+          </button>
+        </div>
+      </header>
+
+      <section id="setup-alert" class="alert alert-warning" role="alert" hidden>
+        <h2 class="alert-title">Configuration required</h2>
+        <p id="setup-alert-message"></p>
+      </section>
+
+      <section id="auth-card" class="card" aria-labelledby="auth-heading">
+        <h2 id="auth-heading" class="card-title">Player Sign-In</h2>
+        <p class="muted">
+          Sign in with your invited Google account to check server status or start a
+          session.
+        </p>
+        <div id="gsi-button-container" class="gsi-container"></div>
+        <p id="auth-message" class="inline-message" role="alert" hidden></p>
+      </section>
+
+      <section
+        id="control-card"
+        class="card"
+        aria-labelledby="status-heading"
+        aria-live="polite"
+        hidden
+      >
+        <div class="status-header">
+          <h2 id="status-heading" class="card-title">Server Status</h2>
+          <span id="status-pill" class="status-pill status-unknown">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="status-label">Checking…</span>
+          </span>
+        </div>
+
+        <p id="stage-text" class="stage-text"></p>
+
+        <ol id="startup-steps" class="startup-steps" aria-label="Startup progress" hidden>
+          <li data-step="provisioning_pod">Provision server pod</li>
+          <li data-step="awaiting_ip">Allocate public IP</li>
+          <li data-step="starting_minecraft">Start Minecraft world</li>
+        </ol>
+
+        <div id="feedback-banner" class="alert" role="status" hidden>
+          <p id="feedback-message"></p>
+        </div>
+
+        <div id="address-panel" class="address-panel" hidden>
+          <div class="address-label">Server Address (Minecraft: Java Edition)</div>
+          <div class="address-row">
+            <code id="address-value" class="address-code"></code>
+            <button id="copy-address-btn" class="btn btn-primary" type="button">
+              Copy Address
+            </button>
+          </div>
+          <p id="copy-feedback" class="copy-feedback" aria-live="polite"></p>
+          <p id="address-change-note" class="address-note" hidden>
+            A new temporary IP address was assigned for this session. Paste this updated
+            address into Minecraft.
+          </p>
+        </div>
+
+        <div id="session-meta" class="session-meta" hidden></div>
+
+        <div class="actions">
+          <button id="start-btn" class="btn btn-primary" type="button" disabled>
+            Start Server
+          </button>
+          <button id="refresh-btn" class="btn btn-secondary" type="button" disabled>
+            Refresh Status
+          </button>
+        </div>
+
+        <p id="polling-indicator" class="polling-indicator muted"></p>
+      </section>
+
+      <section class="card instructions" aria-labelledby="instructions-heading">
+        <h2 id="instructions-heading" class="card-title">How to Connect</h2>
+        <ol class="instruction-list">
+          <li>Sign in with your invited Google account and select Start Server.</li>
+          <li>
+            Wait for the status to reach Online (cold starts typically take 1 to 3
+            minutes).
+          </li>
+          <li>
+            Copy the temporary <code>&lt;ip&gt;:25565</code> address shown above. Each
+            session receives a fresh IP address.
+          </li>
+          <li>
+            Open unmodified Minecraft: Java Edition, go to Multiplayer &rarr; Direct
+            Connection, paste the address, and click Join Server.
+          </li>
+          <li>
+            The server automatically saves the world and shuts down after 5 minutes with
+            no players connected.
+          </li>
+        </ol>
+      </section>
+
+      <footer class="page-footer muted">
+        <span>Sign-in tokens stay in browser memory only and clear on sign-out.</span>
+      </footer>
+    </main>
+  </body>
+</html>

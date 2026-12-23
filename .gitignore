@@ -24,3 +24,5 @@ __pycache__
 
 result/**
 result
+
+web/pumpkin/config.json
