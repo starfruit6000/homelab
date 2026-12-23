@@ -3,6 +3,6 @@ kind: VolumeSnapshotClass
 metadata:
   name: zfstank-snapshot-class
   labels:
-    velero.io/csi-volumesnapshot-class: true
+    velero.io/csi-volumesnapshot-class: "true"
 driver: zfs.csi.openebs.io
 deletionPolicy: Retain

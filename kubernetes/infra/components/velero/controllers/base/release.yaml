@@ -20,10 +20,36 @@ spec:
         kind: HelmRepository
         name: velero
   values:
-    backupsEnabled: false
+    backupsEnabled: true
+    snapshotsEnabled: true
+    deployNodeAgent: false
+    serviceAccount:
+      server:
+        create: true
+        name: velero-server
+    initContainers:
+      - name: velero-plugin-for-gcp
+        image: velero/velero-plugin-for-gcp:v1.14.5@sha256:85261bae3583197b47a04d8a59350855628ee390c335478cdf5c2fb5005cb4a7
+        imagePullPolicy: IfNotPresent
+        volumeMounts:
+          - mountPath: /target
+            name: plugins
     credentials:
       useSecret: false
+    extraVolumeMounts:
+      - name: gcp-token
+        mountPath: /var/run/secrets/gcp
+        readOnly: true
+      - name: gcp-credentials
+        mountPath: /var/run/secrets/gcp-credentials
+        readOnly: true
     configuration:
+      extraEnvVars:
+        - name: GOOGLE_APPLICATION_CREDENTIALS
+          value: /var/run/secrets/gcp-credentials/credentials.json
       backupStorageLocation: []
       volumeSnapshotLocation: []
       features: EnableCSI
+      defaultSnapshotMoveData: false
+      defaultVolumesToFsBackup: false
+    schedules: {}
