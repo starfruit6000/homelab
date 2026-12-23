@@ -8,7 +8,7 @@ locals {
   projects = {
     "velero-prod" = {
       folder          = "production"
-      deletion_policy = "PREVENT"
+      deletion_policy = "DELETE"
       activate_apis = [
         "iam.googleapis.com",
         "iamcredentials.googleapis.com",
