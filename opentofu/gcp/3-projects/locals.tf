@@ -57,6 +57,7 @@ locals {
         "roles/cloudbuild.builds.approver",
         "roles/cloudbuild.builds.editor",
         "roles/cloudbuild.builds.viewer",
+        "roles/cloudbuild.connectionViewer",
         "roles/logging.viewer",
         ] : "${project_key}/${role}" => {
         project_key = project_key
