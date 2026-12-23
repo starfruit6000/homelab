@@ -1,0 +1,74 @@
+name: pumpkin-manager
+
+on:
+  pull_request:
+    paths:
+      - "services/pumpkin-manager/**"
+      - ".github/workflows/pumpkin-manager.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "services/pumpkin-manager/**"
+      - ".github/workflows/pumpkin-manager.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/pumpkin-manager
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: services/pumpkin-manager/go.mod
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: go test -race -v ./...
+
+  docker-build:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Login to GitHub Container Registry
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push container image
+        env:
+          IMAGE_REPO: ghcr.io/${{ github.repository }}/pumpkin-manager
+          SHORT_SHA: ${{ github.sha }}
+          SHOULD_PUSH: ${{ github.event_name != 'pull_request' }}
+        run: |
+          repo="${IMAGE_REPO,,}"
+          sha_tag="${repo}:main-${SHORT_SHA:0:8}"
+          latest_tag="${repo}:latest"
+          docker build \
+            --platform linux/amd64 \
+            --file services/pumpkin-manager/Dockerfile \
+            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+            --tag "${sha_tag}" \
+            --tag "${latest_tag}" \
+            services/pumpkin-manager
+          if [ "${SHOULD_PUSH}" = "true" ]; then
+            docker push "${sha_tag}"
+            docker push "${latest_tag}"
+          fi
