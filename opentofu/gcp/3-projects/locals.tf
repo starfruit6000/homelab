@@ -1,15 +1,13 @@
 locals {
-  bootstrap                = data.terraform_remote_state.bootstrap.outputs
-  cicd                     = data.terraform_remote_state.cicd.outputs
-  org                      = data.terraform_remote_state.org.outputs
-  repo_id                  = local.cicd.repositories["homelab"].id
-  cloudbuild_service_agent = "serviceAccount:service-${data.google_project.seed.number}@gcp-sa-cloudbuild.iam.gserviceaccount.com"
+  bootstrap = data.terraform_remote_state.bootstrap.outputs
+  org       = data.terraform_remote_state.org.outputs
 
   projects = {
     "velero-prod" = {
       folder          = "production"
       deletion_policy = "PREVENT"
       activate_apis = [
+        "cloudbuild.googleapis.com",
         "iam.googleapis.com",
         "iamcredentials.googleapis.com",
         "storage.googleapis.com",
@@ -26,6 +24,7 @@ locals {
       folder          = "development"
       deletion_policy = "DELETE"
       activate_apis = [
+        "cloudbuild.googleapis.com",
         "iam.googleapis.com",
         "iamcredentials.googleapis.com",
         "storage.googleapis.com",
@@ -42,16 +41,23 @@ locals {
 
   deployer_project_roles = merge([
     for project_key, cfg in local.projects : {
-      for role in cfg.deployer_roles : "${project_key}/${role}" => {
+      for role in concat(cfg.deployer_roles, [
+        "roles/cloudbuild.builds.editor",
+        "roles/logging.logWriter",
+        ]) : "${project_key}/${role}" => {
         project_key = project_key
         role        = role
       }
     }
   ]...)
 
-  deployer_seed_roles = merge([
+  org_admins_project_cicd = merge([
     for project_key in keys(local.projects) : {
-      for role in ["roles/cloudbuild.builds.editor", "roles/logging.logWriter"] : "${project_key}/${role}" => {
+      for role in [
+        "roles/cloudbuild.builds.approver",
+        "roles/cloudbuild.builds.viewer",
+        "roles/logging.viewer",
+        ] : "${project_key}/${role}" => {
         project_key = project_key
         role        = role
       }
