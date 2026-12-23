@@ -1,0 +1,81 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: pumpkin-manager
+  namespace: gcp-pumpkin
+rules:
+  - apiGroups: ["apps"]
+    resources: ["statefulsets"]
+    resourceNames: ["pumpkin"]
+    verbs: ["get"]
+  - apiGroups: ["apps"]
+    resources: ["statefulsets/scale"]
+    resourceNames: ["pumpkin"]
+    verbs: ["get", "patch", "update"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["services"]
+    resourceNames: ["pumpkin-public"]
+    verbs: ["get", "patch", "update", "delete"]
+  # Kubernetes RBAC does not support resourceNames on create; the
+  # ValidatingAdmissionPolicy below enforces the exact pumpkin-public name,
+  # labels, selector, LoadBalancer type, and TCP 25565 port specification.
+  - apiGroups: [""]
+    resources: ["services"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: pumpkin-manager
+  namespace: gcp-pumpkin
+subjects:
+  - kind: User
+    apiGroup: rbac.authorization.k8s.io
+    name: pumpkin-manager@REPLACE_WITH_PUMPKIN_PROJECT_ID.iam.gserviceaccount.com
+roleRef:
+  kind: Role
+  apiGroup: rbac.authorization.k8s.io
+  name: pumpkin-manager
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: pumpkin-manager-public-service
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["services"]
+  matchConditions:
+    - name: is-pumpkin-manager
+      expression: "request.userInfo.username == 'pumpkin-manager@REPLACE_WITH_PUMPKIN_PROJECT_ID.iam.gserviceaccount.com'"
+  validations:
+    - expression: "object.metadata.name == 'pumpkin-public'"
+      message: "pumpkin-manager may only create or update Service/pumpkin-public"
+    - expression: "object.spec.type == 'LoadBalancer'"
+      message: "Service/pumpkin-public must have spec.type LoadBalancer"
+    - expression: "has(object.spec.selector) && size(object.spec.selector) == 1 && 'app.kubernetes.io/name' in object.spec.selector && object.spec.selector['app.kubernetes.io/name'] == 'pumpkin'"
+      message: "Service/pumpkin-public must select only app.kubernetes.io/name=pumpkin"
+    - expression: "has(object.spec.ports) && size(object.spec.ports) == 1 && object.spec.ports[0].port == 25565 && has(object.spec.ports[0].targetPort) && type(object.spec.ports[0].targetPort) == int && object.spec.ports[0].targetPort == 25565 && (!has(object.spec.ports[0].protocol) || object.spec.ports[0].protocol == 'TCP')"
+      message: "Service/pumpkin-public must expose only TCP port 25565 targeting port 25565"
+    - expression: "has(object.metadata.labels) && 'app.kubernetes.io/managed-by' in object.metadata.labels && object.metadata.labels['app.kubernetes.io/managed-by'] == 'pumpkin-manager' && 'app.kubernetes.io/name' in object.metadata.labels && object.metadata.labels['app.kubernetes.io/name'] == 'pumpkin'"
+      message: "Service/pumpkin-public must carry app.kubernetes.io/managed-by=pumpkin-manager and app.kubernetes.io/name=pumpkin labels"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: pumpkin-manager-public-service
+spec:
+  policyName: pumpkin-manager-public-service
+  validationActions:
+    - Deny
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: gcp-pumpkin
