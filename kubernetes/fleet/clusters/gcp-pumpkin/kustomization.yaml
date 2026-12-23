@@ -7,6 +7,7 @@ resources:
   - configmap.yaml
   - pumpkin-sa.yaml
   - world-import-sa.yaml
+  - manager-rbac.yaml
   - statefulset.yaml
   - service.yaml
   - podmonitoring.yaml

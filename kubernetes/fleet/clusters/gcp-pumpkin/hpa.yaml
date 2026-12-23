@@ -20,8 +20,10 @@ spec:
           value: "1"
   behavior:
     scaleDown:
-      # 5-minute idle & startup grace window is computed in AutoscalingMetric PromQL;
-      # short stabilization window here prevents flapping.
+      # AutoscalingMetric computes the 5-minute idle and startup grace windows (~5m);
+      # this 60s stabilization window adds an anti-flap / scrape-jitter buffer (~6m total),
+      # aligning with the management API's 6m startup grace, 8m startup timeout, and
+      # StatefulSet terminationGracePeriodSeconds (120s) for clean world saves.
       stabilizationWindowSeconds: 60
       policies:
         - type: Pods
