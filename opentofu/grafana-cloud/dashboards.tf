@@ -5,7 +5,7 @@ resource "grafana_dashboard" "debian_overview" {
 }
 
 resource "grafana_dashboard" "public_starter" {
-  folder = grafana_folder.infrastructure.id
+  folder      = grafana_folder.infrastructure.id
   config_json = file("${path.module}/dashboards/public_starter.json")
   overwrite   = true
 }
