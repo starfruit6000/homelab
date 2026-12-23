@@ -29,3 +29,7 @@ output "terraform_sa_name" {
 output "default_region" {
   value = var.default_region
 }
+
+output "state_bucket_lister_role" {
+  value = google_project_iam_custom_role.storage_objects_lister.name
+}

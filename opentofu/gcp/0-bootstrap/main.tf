@@ -36,6 +36,7 @@ resource "google_project_iam_member" "terraform_sa_seed_cicd" {
   for_each = toset([
     "roles/cloudbuild.builds.editor",
     "roles/cloudbuild.connectionAdmin",
+    "roles/iam.roleAdmin",
     "roles/logging.logWriter",
     "roles/resourcemanager.projectDeleter",
     "roles/secretmanager.admin",
@@ -47,6 +48,22 @@ resource "google_project_iam_member" "terraform_sa_seed_cicd" {
   project = module.bootstrap.seed_project_id
   role    = each.value
   member  = "serviceAccount:${module.bootstrap.terraform_sa_email}"
+}
+
+resource "time_sleep" "terraform_sa_role_admin_propagation" {
+  create_duration = "30s"
+
+  depends_on = [google_project_iam_member.terraform_sa_seed_cicd]
+}
+
+resource "google_project_iam_custom_role" "storage_objects_lister" {
+  project     = module.bootstrap.seed_project_id
+  role_id     = "storageObjectsLister"
+  title       = "Storage Objects Lister"
+  description = "Allows listing object names in a GCS bucket without reading or modifying object contents."
+  permissions = ["storage.objects.list"]
+
+  depends_on = [time_sleep.terraform_sa_role_admin_propagation]
 }
 
 resource "google_billing_account_iam_member" "terraform_sa_billing_admin" {
