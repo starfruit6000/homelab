@@ -35,15 +35,6 @@ spec:
     - tenant: "redmanager"
       tag: "${ARTIFACT_TAG}"
       environment: "${ENVIRONMENT}"
-    - tenant: "copyparty"
-      tag: "${ARTIFACT_TAG}"
-      environment: "${ENVIRONMENT}"
-    - tenant: "s3"
-      tag: "${ARTIFACT_TAG}"
-      environment: "${ENVIRONMENT}"
-    - tenant: "nfsserver"
-      tag: "${ARTIFACT_TAG}"
-      environment: "${ENVIRONMENT}"
   resources:
     - apiVersion: v1
       kind: Namespace

@@ -48,7 +48,3 @@ all:
                 nic: enp4s0f1
                 peer_ipv6: fded:bf35:8058:2137:fded:bf35:8058:1
                 peer_hostname: echoes
-    money:
-      hosts:
-        10.2.137.102:
-          root_password_hash: "{{ vault_money_root_password | password_hash }}"

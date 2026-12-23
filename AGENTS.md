@@ -9,7 +9,7 @@ Repository guide for AI coding agents working in `homelab`.
 - `opentofu/` — Active IaC (`cloudflare-static-records`, `gcp`, `grafana-cloud`, `keycloak`).
 - `opentofu/gcp/` — [GCP stages and state layout](opentofu/gcp/README.md). Each stage or environment has its own backend and provider lock file. For local validation, run `tofu init -backend=false -lockfile=readonly` in a fresh copy of the affected root with its local modules. Do not run `tofu apply` as an agent.
 - `sops/` — Active SOPS-encrypted secrets managed under `.sops.yaml`.
-- `ansible/` — Kept for `money` (`ansible/money.yaml`) and planned MikroTik router/firewall configuration. Debian-host playbooks and roles (`dogs.yaml`, `echoes.yaml`, `clevis`, `common`, `ansible_managed`, `zfs`, `rke2`, `dac`, `alloy`) are legacy/frozen (archived on branch `legacy/debian`); do not add or modify `echoes`/`dogs` config here.
+- `ansible/` — Kept for shared roles and planned MikroTik router/firewall configuration. Debian-host playbooks and roles (`dogs.yaml`, `echoes.yaml`, `clevis`, `common`, `ansible_managed`, `zfs`, `rke2`, `dac`, `alloy`) are legacy/frozen (archived on branch `legacy/debian`); do not add or modify `echoes`/`dogs` config here.
 - `debian-install/` — Legacy/frozen Debian preseed installer (replaced by NixOS).
 - `.github/workflows/` — Active CI/CD (GitHub Actions + GHCR).
 
@@ -19,7 +19,6 @@ Repository guide for AI coding agents working in `homelab`.
 |---|---|---|---|
 | `echoes` (`echoes.home.parents-basement.win`) | `meddle` | Primary ZFS + RKE2 server (Intel VA-API/QSV transcoding) | OS on `/dev/nvme0n1`; 6-disk RAIDZ2 encrypted `tank` (`tank/v3`) |
 | `dogs` (`dogs.home.parents-basement.win`) | `animals` | Secondary ZFS + RKE2 server (IPv6 DAC link) | OS on dedicated boot disk; 8-disk RAIDZ2 encrypted `tank` (`tank/v3`) |
-| `money` | — | Standalone Debian host (EAC / NFS-TLS client) | Managed via `ansible/money.yaml` |
 
 ## FluxCD D2 Reference Architecture (`kubernetes/`)
 
