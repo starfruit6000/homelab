@@ -3,3 +3,53 @@ kind: Component
 resources:
   - arr-secret.enc.yaml
   - qbittorrent-secret.enc.yaml
+patches:
+  - target:
+      kind: PersistentVolumeClaim
+      name: data
+    patch: |-
+      - op: replace
+        path: /spec/resources/requests/storage
+        value: 8Gi
+  - target:
+      kind: PersistentVolumeClaim
+      name: jellyfin-config
+    patch: |-
+      - op: replace
+        path: /spec/resources/requests/storage
+        value: 2Gi
+  - target:
+      kind: PersistentVolumeClaim
+      name: qbittorrent-config
+    patch: |-
+      - op: replace
+        path: /spec/resources/requests/storage
+        value: 1Gi
+  - target:
+      kind: PersistentVolumeClaim
+      name: prowlarr-config
+    patch: |-
+      - op: replace
+        path: /spec/resources/requests/storage
+        value: 1Gi
+  - target:
+      kind: PersistentVolumeClaim
+      name: sonarr-config
+    patch: |-
+      - op: replace
+        path: /spec/resources/requests/storage
+        value: 1Gi
+  - target:
+      kind: PersistentVolumeClaim
+      name: radarr-config
+    patch: |-
+      - op: replace
+        path: /spec/resources/requests/storage
+        value: 1Gi
+  - target:
+      kind: PersistentVolumeClaim
+      name: configarr-cache
+    patch: |-
+      - op: replace
+        path: /spec/resources/requests/storage
+        value: 1Gi

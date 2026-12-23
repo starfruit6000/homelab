@@ -1,50 +1,32 @@
 apiVersion: fluxcd.controlplane.io/v1
 kind: ResourceSet
 metadata:
-  name: infra
+  name: apps
   namespace: flux-system
   annotations:
     fluxcd.controlplane.io/reconcileEvery: "5m"
 spec:
   dependsOn:
-    - apiVersion: fluxcd.controlplane.io/v1
-      kind: ResourceSet
-      name: policies
-      namespace: flux-system
+    - apiVersion: kustomize.toolkit.fluxcd.io/v1
+      kind: Kustomization
+      name: infra-configs
+      namespace: openebs
       ready: true
-      readyExpr: status.conditions.filter(e, e.type == 'Ready').all(e, e.status == 'True')
+      readyExpr: status.observedGeneration >= 0
+    - apiVersion: kustomize.toolkit.fluxcd.io/v1
+      kind: Kustomization
+      name: infra-configs
+      namespace: external-secrets
+      ready: true
+      readyExpr: status.observedGeneration >= 0
   inputs:
-    - tenant: "cert-manager"
+    - tenant: "arr"
       tag: "${ARTIFACT_TAG}"
       environment: "${ENVIRONMENT}"
-    - tenant: "openebs"
+    - tenant: "seerr"
       tag: "${ARTIFACT_TAG}"
       environment: "${ENVIRONMENT}"
-    - tenant: "envoy-gateway-system"
-      tag: "${ARTIFACT_TAG}"
-      environment: "${ENVIRONMENT}"
-    - tenant: "cnpg-system"
-      tag: "${ARTIFACT_TAG}"
-      environment: "${ENVIRONMENT}"
-    - tenant: "external-dns"
-      tag: "${ARTIFACT_TAG}"
-      environment: "${ENVIRONMENT}"
-    - tenant: "external-secrets"
-      tag: "${ARTIFACT_TAG}"
-      environment: "${ENVIRONMENT}"
-    - tenant: "keycloak"
-      tag: "${ARTIFACT_TAG}"
-      environment: "${ENVIRONMENT}"
-    - tenant: "node-feature-discovery"
-      tag: "${ARTIFACT_TAG}"
-      environment: "${ENVIRONMENT}"
-    - tenant: "inteldeviceplugins-system"
-      tag: "${ARTIFACT_TAG}"
-      environment: "${ENVIRONMENT}"
-    - tenant: "rbac"
-      tag: "${ARTIFACT_TAG}"
-      environment: "${ENVIRONMENT}"
-    - tenant: "velero"
+    - tenant: "redmanager"
       tag: "${ARTIFACT_TAG}"
       environment: "${ENVIRONMENT}"
   resources:
@@ -52,6 +34,8 @@ spec:
       kind: Namespace
       metadata:
         name: << inputs.tenant >>
+        labels:
+          toolkit.fluxcd.io/role: "tenant"
     - apiVersion: v1
       kind: ConfigMap
       metadata:
@@ -74,13 +58,14 @@ spec:
         name: flux
         namespace: << inputs.tenant >>
     - apiVersion: rbac.authorization.k8s.io/v1
-      kind: ClusterRoleBinding
+      kind: RoleBinding
       metadata:
-        name: flux-infra-<< inputs.tenant >>
+        name: flux
+        namespace: << inputs.tenant >>
       roleRef:
         apiGroup: rbac.authorization.k8s.io
         kind: ClusterRole
-        name: cluster-admin
+        name: admin
       subjects:
         - kind: ServiceAccount
           name: flux
@@ -88,12 +73,12 @@ spec:
     - apiVersion: source.toolkit.fluxcd.io/v1
       kind: OCIRepository
       metadata:
-        name: infra
+        name: apps
         namespace: << inputs.tenant >>
       spec:
         interval: 5m
         serviceAccountName: flux
-        url: "oci://ghcr.io/starfruit6000/homelab/infra/<< inputs.tenant >>"
+        url: "oci://ghcr.io/starfruit6000/homelab/apps/<< inputs.tenant >>"
         ref:
           tag: << inputs.tag >>
         verify:
@@ -104,7 +89,7 @@ spec:
     - apiVersion: kustomize.toolkit.fluxcd.io/v1
       kind: Kustomization
       metadata:
-        name: infra-controllers
+        name: apps
         namespace: << inputs.tenant >>
       spec:
         decryption:
@@ -119,35 +104,8 @@ spec:
         timeout: 5m
         sourceRef:
           kind: OCIRepository
-          name: infra
-        path: "./controllers/<< inputs.environment >>"
-        prune: true
-        postBuild:
-          substituteFrom:
-            - kind: ConfigMap
-              name: flux-runtime-info
-    - apiVersion: kustomize.toolkit.fluxcd.io/v1
-      kind: Kustomization
-      metadata:
-        name: infra-configs
-        namespace: << inputs.tenant >>
-      spec:
-        decryption:
-          provider: sops
-          secretRef:
-            name: flux-sops
-        dependsOn:
-          - name: infra-controllers
-        targetNamespace: << inputs.tenant >>
-        serviceAccountName: flux
-        interval: 30m
-        retryInterval: 5m
-        wait: true
-        timeout: 5m
-        sourceRef:
-          kind: OCIRepository
-          name: infra
-        path: "./configs/<< inputs.environment >>"
+          name: apps
+        path: "./<< inputs.environment >>"
         prune: true
         postBuild:
           substituteFrom:

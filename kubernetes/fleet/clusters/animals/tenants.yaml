@@ -7,7 +7,7 @@ spec:
   serviceAccountName: flux-operator
   interval: 12h
   retryInterval: 3m
-  path: ./tenants
+  path: ./tenants/animals
   prune: true
   sourceRef:
     kind: OCIRepository
