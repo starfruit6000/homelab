@@ -5,3 +5,7 @@ data "terraform_remote_state" "bootstrap" {
     prefix = "0-bootstrap"
   }
 }
+
+data "google_organization" "org" {
+  organization = local.bootstrap.org_id
+}
