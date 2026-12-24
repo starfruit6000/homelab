@@ -35,8 +35,10 @@ Repository guide for AI coding agents working in `homelab`.
 ## Conventions & Validation
 
 - Commits & versioning: Use Conventional Commits (`feat:`, `fix:`, `refactor:`, `chore:`, `docs:`, `!` for breaking changes) and strict SemVer (`vMAJOR.MINOR.PATCH`).
+- Renovate tracking: Any software, container image, Helm chart, provider, or pinned tool with a trackable upstream version must be configured so Renovate can update it (via a built-in manager or a `# renovate:` custom manager entry in `renovate.json`).
 - Markdown style: Never use bolding (`**...**` or `__...__`) in markdown files.
 - Validation before finishing changes:
   - NixOS: Enter the flake devShell (`nix develop`), check formatting (`nix fmt -- --fail-on-change`), and evaluate target `nixosConfigurations` (`dogs`, `echoes`, `dogs-local`, `echoes-local`).
   - Kubernetes: Run `kustomize build` on modified components/overlays.
   - OpenTofu: Run `tofu fmt -check` and `tofu validate` in modified stacks.
+  - Renovate: When adding or updating tracked versions or `renovate.json`, run `renovate-config-validator --strict` and `renovate --platform=local --dry-run=extract` to confirm Renovate detects the dependency and its `currentValue`.
