@@ -3,7 +3,6 @@ kind: Kustomization
 resources:
   - flux-instance.yaml
   - flux-operator.yaml
-  - httproute.yaml
   - runtime-info.yaml
 configMapGenerator:
   - name: flux-operator-values

@@ -12,6 +12,8 @@ let
   };
 in
 {
+  homelab.cluster = cluster;
+
   virtualisation.vmVariant = {
     imports = [ ../modules/vm-tank.nix ];
 

@@ -16,3 +16,43 @@ spec:
     substituteFrom:
       - kind: ConfigMap
         name: flux-runtime-info
+  patches:
+    - target:
+        group: fluxcd.controlplane.io
+        version: v1
+        kind: ResourceSet
+        name: infra
+      patch: |-
+        - op: replace
+          path: /spec/inputs
+          value:
+            - tenant: "cert-manager"
+              tag: "${ARTIFACT_TAG}"
+              environment: "${ENVIRONMENT}"
+            - tenant: "openebs"
+              tag: "${ARTIFACT_TAG}"
+              environment: "${ENVIRONMENT}"
+            - tenant: "cnpg-system"
+              tag: "${ARTIFACT_TAG}"
+              environment: "${ENVIRONMENT}"
+            - tenant: "external-secrets"
+              tag: "${ARTIFACT_TAG}"
+              environment: "${ENVIRONMENT}"
+            - tenant: "rbac"
+              tag: "${ARTIFACT_TAG}"
+              environment: "${ENVIRONMENT}"
+            - tenant: "velero"
+              tag: "${ARTIFACT_TAG}"
+              environment: "${ENVIRONMENT}"
+    - target:
+        group: fluxcd.controlplane.io
+        version: v1
+        kind: ResourceSet
+        name: apps
+      patch: |-
+        $patch: delete
+        apiVersion: fluxcd.controlplane.io/v1
+        kind: ResourceSet
+        metadata:
+          name: apps
+          namespace: flux-system

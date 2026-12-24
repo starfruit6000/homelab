@@ -3,6 +3,7 @@
 
   networking.hostName = "dogs";
   networking.hostId = "23bcd2d8";
+  homelab.cluster = "animals";
 
   homelab.dac = {
     enable = true;
