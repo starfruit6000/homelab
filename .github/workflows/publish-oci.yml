@@ -56,6 +56,8 @@ jobs:
             path: kubernetes/infra/components/inteldeviceplugins-system
           - artifact: infra/rbac
             path: kubernetes/infra/components/rbac
+          - artifact: infra/kubernetes-mcp-server
+            path: kubernetes/infra/components/kubernetes-mcp-server
           # d2-apps
           - artifact: apps/arr
             path: kubernetes/apps/components/arr
