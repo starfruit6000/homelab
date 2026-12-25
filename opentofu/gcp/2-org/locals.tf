@@ -1,5 +1,16 @@
 locals {
-  bootstrap = data.terraform_remote_state.bootstrap.outputs
+  bootstrap        = data.terraform_remote_state.bootstrap.outputs
+  group_developers = "gcp-developers@${data.google_organization.org.domain}"
+
+  developer_org_roles = toset([
+    "roles/browser",
+    "roles/cloudbuild.builds.viewer",
+    "roles/cloudbuild.connectionViewer",
+    "roles/iam.securityReviewer",
+    "roles/logging.viewer",
+    "roles/orgpolicy.policyViewer",
+    "roles/serviceusage.serviceUsageConsumer",
+  ])
 
   boolean_org_policies = {
     "compute.disableNestedVirtualization"                        = null
