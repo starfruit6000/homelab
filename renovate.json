@@ -31,6 +31,11 @@
       "/kubernetes/.+\\.yaml$/"
     ]
   },
+  "cloudbuild": {
+    "managerFilePatterns": [
+      "/cloudbuild/.+\\.ya?ml$/"
+    ]
+  },
   "packageRules": [
     {
       "description": "Group non-major GitHub Actions updates",

@@ -34,13 +34,43 @@ module "bootstrap" {
 
 resource "google_project_iam_member" "terraform_sa_seed_cicd" {
   for_each = toset([
+    "roles/cloudbuild.builds.editor",
     "roles/cloudbuild.connectionAdmin",
+    "roles/logging.logWriter",
+    "roles/resourcemanager.projectDeleter",
     "roles/secretmanager.admin",
+    "roles/serviceusage.serviceUsageAdmin",
+    "roles/serviceusage.serviceUsageConsumer",
+    "roles/storage.admin",
   ])
 
   project = module.bootstrap.seed_project_id
   role    = each.value
   member  = "serviceAccount:${module.bootstrap.terraform_sa_email}"
+}
+
+resource "google_billing_account_iam_member" "terraform_sa_billing_admin" {
+  billing_account_id = var.billing_account
+  role               = "roles/billing.admin"
+  member             = "serviceAccount:${module.bootstrap.terraform_sa_email}"
+}
+
+resource "google_service_account_iam_member" "terraform_sa_self_user" {
+  service_account_id = module.bootstrap.terraform_sa_name
+  role               = "roles/iam.serviceAccountUser"
+  member             = "serviceAccount:${module.bootstrap.terraform_sa_email}"
+}
+
+resource "google_project_iam_member" "org_admins_seed_cicd" {
+  for_each = toset([
+    "roles/cloudbuild.builds.approver",
+    "roles/cloudbuild.builds.viewer",
+    "roles/logging.viewer",
+  ])
+
+  project = module.bootstrap.seed_project_id
+  role    = each.value
+  member  = "group:${var.group_org_admins}"
 }
 
 resource "google_secret_manager_secret" "cloudbuild_github" {

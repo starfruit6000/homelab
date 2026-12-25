@@ -1,0 +1,6 @@
+terraform {
+  backend "gcs" {
+    bucket = "REPLACE_WITH_STATE_BUCKET"
+    prefix = "4-app-infra/velero-dev"
+  }
+}

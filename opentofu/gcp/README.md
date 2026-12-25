@@ -1,44 +1,41 @@
 # GCP infrastructure setup
 
-Run the commands below from this directory in Google Cloud Shell as the organization admin
-
-Stages 0-bootstrap and 1-cicd are initially applied manually but subsequent stages are handled by CI/CD
-
 ## 0-bootstrap
 
-### Bootstrap and state migration
-
-1. Run in Cloud Shell after cloning the repo:
-
-```bash
-gcloud config unset project &&
-  tofu -chdir=0-bootstrap init -lockfile=readonly &&
-  tofu -chdir=0-bootstrap apply &&
-  STATE_BUCKET=$(tofu -chdir=0-bootstrap output -raw state_bucket) &&
-  sed "s/REPLACE_WITH_STATE_BUCKET/$STATE_BUCKET/" 0-bootstrap/backend.tf.example > 0-bootstrap/backend.tf &&
-  tofu -chdir=0-bootstrap init -lockfile=readonly -migrate-state
-```
+Creates the `bootstrap` folder, seed project, remote state bucket, `org-terraform` service account with admin impersonation, org-level IAM lockdown, and empty Secret Manager containers for GitHub Cloud Build credentials.
 
 ## 1-cicd
 
-1. Install the [Google Cloud Build GitHub App](https://github.com/apps/google-cloud-build), go to app configuration, and copy the numeric ID from the installation URL (`https://github.com/settings/installations/<INSTALLATION_ID>`)
-2. Create a classic GitHub PAT with `repo` and `read:user` scopes
-3. Add the Secret Manager secret versions needed for Cloud Build Connection and apply `1-cicd`:
+Connects the GitHub repository via Cloud Build 2nd-gen, provisions the `tfplans` bucket, and creates PR plan, `main` plan, and approval-gated apply triggers for stages `0-bootstrap` through `3-projects`.
+
+## Downstream stages
+
+- `2-org`: Creates the project and folder structure and enforces organization-wide policies.
+- `3-projects`: Provisions app GCP projects and sets up CI/CD
+- `4-app-infra`: Deploys app resources 
+
+## Setup steps
+
+Run the scripts below from this directory in Google Cloud Shell as the organization admin. OpenTofu should be installed into Cloud Shell beforehand
+
+Stages `0-bootstrap` and `1-cicd` are initially applied manually; subsequent stages are handled by CI/CD
+
+1. Run the bash script that will update backend configuration if not already set and deploy the 0-bootstrap stage infra:
 
 ```bash
-(
-  read -rsp "GitHub PAT: " GITHUB_PAT && echo &&
-    read -rp "GitHub installation ID: " GITHUB_INSTALLATION_ID &&
-    SEED_PROJECT_ID=$(tofu -chdir=0-bootstrap output -raw seed_project_id) &&
-    STATE_BUCKET=$(tofu -chdir=0-bootstrap output -raw state_bucket) &&
-    TERRAFORM_SA_EMAIL=$(tofu -chdir=0-bootstrap output -raw terraform_sa_email) &&
-    printf '%s' "$GITHUB_PAT" | gcloud secrets versions add cloudbuild-github-token \
-      --project="$SEED_PROJECT_ID" --impersonate-service-account="$TERRAFORM_SA_EMAIL" --data-file=- &&
-    printf '%s' "$GITHUB_INSTALLATION_ID" | gcloud secrets versions add cloudbuild-github-installation-id \
-      --project="$SEED_PROJECT_ID" --impersonate-service-account="$TERRAFORM_SA_EMAIL" --data-file=- &&
-    sed "s/REPLACE_WITH_STATE_BUCKET/$STATE_BUCKET/" 1-cicd/backend.tf.example > 1-cicd/backend.tf &&
-    sed "s/REPLACE_WITH_STATE_BUCKET/$STATE_BUCKET/" 1-cicd/data.tf.example > 1-cicd/data.tf &&
-    GOOGLE_IMPERSONATE_SERVICE_ACCOUNT="$TERRAFORM_SA_EMAIL" tofu -chdir=1-cicd init -lockfile=readonly &&
-    GOOGLE_IMPERSONATE_SERVICE_ACCOUNT="$TERRAFORM_SA_EMAIL" tofu -chdir=1-cicd apply
-)
+./0-setup.sh
+```
+
+2. Install the [Google Cloud Build GitHub App](https://github.com/apps/google-cloud-build), go to app configuration, and copy the numeric ID from the installation URL (`https://github.com/settings/installations/<INSTALLATION_ID>`)
+3. Create a classic GitHub PAT with `repo` and `read:user` scopes
+4. Run the bash script which will ask for these secret values if not already set and deploy infra of this stage:
+
+```bash
+./1-setup.sh
+```
+
+5. Run the bash script that will update backend configuration if not already set:
+
+```bash
+./2-3-4-setup.sh
 ```
