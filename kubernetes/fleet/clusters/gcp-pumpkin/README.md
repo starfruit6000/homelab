@@ -1,12 +1,14 @@
 # PumpkinMC on GKE Autopilot (ARM64)
 
-Run the commands from the repository root after initializing the [production application infrastructure](../../../../opentofu/gcp/README.md).
+Run the commands from the repository root after initializing the [GCP infrastructure](../../../../opentofu/gcp/README.md).
 
 ## 1. Fetch GKE Credentials
 
+Set `PUMPKIN_PROJECT_ID` and `WORLD_BUCKET` for the Pumpkin GCP project (from the Pumpkin stack outputs once provisioned under `opentofu/gcp/4-app-infra/`):
+
 ```sh
-PUMPKIN_PROJECT_ID="$(tofu -chdir=opentofu/gcp/5-app-infra/envs/production output -raw project_id)"
-WORLD_BUCKET="$(tofu -chdir=opentofu/gcp/5-app-infra/envs/production output -raw world_imports_bucket)"
+export PUMPKIN_PROJECT_ID="<PUMPKIN_PROJECT_ID>"
+export WORLD_BUCKET="gs://<WORLD_IMPORTS_BUCKET>"
 
 gcloud container clusters get-credentials gcp-pumpkin \
   --region europe-west3 \
@@ -14,21 +16,7 @@ gcloud container clusters get-credentials gcp-pumpkin \
   --dns-endpoint
 ```
 
-## 2. Configure Cloudflare Zero Trust Tunnel (WARP Private Network)
-
-1. In Cloudflare Zero Trust Dashboard → Networks → Tunnels, create a tunnel (e.g. `gcp-pumpkin`) and copy its Tunnel Token.
-2. In the tunnel's Private Network tab, add CIDR `10.6.65.10/32` (matches `service.yaml`'s fixed `clusterIP`).
-3. In Settings → WARP Client → Device Settings → Split Tunnels, make sure `10.6.65.10/32` is routed through WARP (if using Exclude mode, ensure `10.0.0.0/8` does not exclude `10.6.65.10/32`, or switch to Include mode and add `10.6.65.10/32`).
-4. *(Optional friendly hostname)* Point `minecraft.parents-basement.win` (`A` record, `proxied = false`) to `10.6.65.10` — only reachable by invited WARP clients.
-5. Store the tunnel token in GCP Secret Manager. The GKE Secret Manager CSI driver mounts it directly into `cloudflared`.
-   ```sh
-   printf '%s' '<YOUR_CLOUDFLARE_TUNNEL_TOKEN>' | \
-     gcloud secrets versions add cloudflared-tunnel-token \
-       --project="${PUMPKIN_PROJECT_ID}" \
-       --data-file=-
-   ```
-
-## 3. Deploy PumpkinMC & Native Scale-to-Zero
+## 2. Deploy PumpkinMC & Native Scale-to-Zero
 
 On a fresh cluster, apply `ComputeClass` before the full kustomization.
 
@@ -67,8 +55,28 @@ kubectl -n gcp-pumpkin logs job/world-import && \
 kubectl -n gcp-pumpkin delete job/world-import
 ```
 
-## 4. Connect (Friends via Cloudflare WARP)
+## 3. Connect
 
-1. Install the Cloudflare WARP client and log into your Zero Trust team (`parents-basement.win`).
-2. Turn WARP ON.
-3. Connect Minecraft Java Edition to `10.6.65.10:25565` (or `minecraft.parents-basement.win:25565` if DNS is pointed to `10.6.65.10`).
+Players do not need a Cloudflare WARP client, VPN, or private DNS setup.
+
+- Inside the cluster, PumpkinMC is exposed via the `pumpkin` ClusterIP Service (`pumpkin.gcp-pumpkin.svc.cluster.local:25565`).
+- For external player access, connect Minecraft Java Edition directly to the public endpoint provided by the direct-access load balancer/endpoint once enabled.
+
+## 4. Retire the Legacy Cloudflare Tunnel and WARP Route
+
+Coordinate this cutover only after verifying a working direct connection to PumpkinMC. Removing the tunnel does not affect the `pumpkin-data` PersistentVolumeClaim, world data, or `mc-monitor` / HPA scaling.
+
+1. Apply the updated manifests and delete the obsolete `SecretProviderClass` resource from the cluster:
+   ```sh
+   kubectl apply -k kubernetes/fleet/clusters/gcp-pumpkin
+   kubectl -n gcp-pumpkin delete secretproviderclass cloudflared-tunnel --ignore-not-found
+   ```
+   Because `Service.spec.clusterIP` is immutable, if `service/pumpkin` was previously deployed with fixed IP `10.6.65.10` and `kubectl apply` rejects removing `clusterIP`, delete and recreate only the Service (`kubectl -n gcp-pumpkin delete service pumpkin && kubectl apply -k kubernetes/fleet/clusters/gcp-pumpkin`).
+2. In Cloudflare Zero Trust Dashboard -> Networks -> Tunnels, open the legacy `gcp-pumpkin` tunnel, remove its `10.6.65.10/32` private network route, revoke/delete its active connectors and tokens, and delete the tunnel.
+3. In Cloudflare Zero Trust Dashboard -> Settings -> WARP Client -> Device Settings -> Split Tunnels, remove any split-tunnel rule that was added solely for `10.6.65.10/32`.
+4. Remove or update any legacy DNS record that pointed `minecraft.parents-basement.win` to `10.6.65.10`.
+5. Delete the legacy tunnel token secret in GCP Secret Manager (and any tunnel-only Secret Manager IAM binding for the `pumpkin` workload identity):
+   ```sh
+   gcloud secrets delete cloudflared-tunnel-token --project="${PUMPKIN_PROJECT_ID}"
+   ```
+   Do not carry tunnel-specific Secret Manager resources, IAM bindings, or outputs into the Pumpkin stack under `opentofu/gcp/4-app-infra/`.
