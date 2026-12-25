@@ -7,11 +7,25 @@ spec:
   metrics:
     - promql:
         name: players-online
-        # Stay at 1 if any player was online in the last 5m OR during the first 5m after boot
-        # (< 20 scrapes at 15s interval), then drop to 0 so HPA scales pumpkin down cleanly.
+        # Scale-to-zero contract (15s PodMonitoring scrape interval, 60s HPA scaleDown stabilization):
+        # - At 0 replicas, both terms evaluate to 0 so HPA never loops 0 -> 1.
+        # - Player term: max_over_time(...[5m]) preserves the 5m inactivity window, resets on
+        #   reconnect, and tolerates transient scrape outages without treating missing scrapes
+        #   as zero players.
+        # - Startup grace term: holds the metric at 1 for the first ~5m after mc-monitor starts
+        #   (< 20 scrapes in 6m), gated on a recent scrape ([45s]) so samples aging out of the
+        #   6m window after scale-to-zero cannot drop from 20 to 19 and bounce replicas 0 -> 1.
+        #   Wrapping the grace term with `or vector(0)` keeps the player term intact during
+        #   scrape gaps > 45s.
         query: |
           clamp_max(
             (max(max_over_time(minecraft_status_players_online_count{namespace="gcp-pumpkin"}[5m])) or vector(0))
-            + (max(count_over_time(minecraft_status_healthy{namespace="gcp-pumpkin"}[6m])) < bool 20),
+            + (
+              (
+                (max(count_over_time(minecraft_status_healthy{namespace="gcp-pumpkin"}[6m])) < bool 20)
+                and (max(count_over_time(minecraft_status_healthy{namespace="gcp-pumpkin"}[45s])) > 0)
+              )
+              or vector(0)
+            ),
             1
-          ) or vector(0)
+          )

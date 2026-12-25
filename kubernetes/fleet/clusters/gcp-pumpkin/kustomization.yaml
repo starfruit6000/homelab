@@ -6,8 +6,8 @@ resources:
   - pvc.yaml
   - configmap.yaml
   - pumpkin-sa.yaml
-  - secretproviderclass.yaml
   - world-import-sa.yaml
+  - manager-rbac.yaml
   - statefulset.yaml
   - service.yaml
   - podmonitoring.yaml

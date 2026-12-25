@@ -4,6 +4,8 @@ metadata:
   name: pumpkin
   namespace: gcp-pumpkin
 spec:
+  # spec.replicas is intentionally omitted: the Cloud Run management API and HPA
+  # own the live replica count so re-applying manifests does not reset an active session.
   serviceName: pumpkin
   podManagementPolicy: OrderedReady
   selector:
@@ -32,7 +34,7 @@ spec:
         fsGroupChangePolicy: OnRootMismatch
       initContainers:
         - name: seed-config
-          image: europe-west3-docker.pkg.dev/gcp-pumpkin-61b59acf0c1e9b23/dockerhub/library/busybox:1.37
+          image: europe-west10-docker.pkg.dev/REPLACE_WITH_PUMPKIN_PROJECT_ID/dockerhub/library/busybox:1.37
           command:
             - sh
             - -ceu
@@ -69,7 +71,7 @@ spec:
               readOnly: true
       containers:
         - name: pumpkin
-          image: europe-west3-docker.pkg.dev/gcp-pumpkin-61b59acf0c1e9b23/ghcr/pumpkin-mc/pumpkin:master
+          image: europe-west10-docker.pkg.dev/REPLACE_WITH_PUMPKIN_PROJECT_ID/ghcr/pumpkin-mc/pumpkin:master
           imagePullPolicy: IfNotPresent
           workingDir: /pumpkin
           stdin: true
@@ -104,7 +106,7 @@ spec:
             - name: data
               mountPath: /pumpkin
         - name: mc-monitor
-          image: europe-west3-docker.pkg.dev/gcp-pumpkin-61b59acf0c1e9b23/dockerhub/itzg/mc-monitor:latest
+          image: europe-west10-docker.pkg.dev/REPLACE_WITH_PUMPKIN_PROJECT_ID/dockerhub/itzg/mc-monitor:latest
           args:
             - export-for-prometheus
             - --servers
@@ -128,50 +130,6 @@ spec:
             limits:
               cpu: 200m
               memory: 128Mi
-        - name: cloudflared
-          image: europe-west3-docker.pkg.dev/gcp-pumpkin-61b59acf0c1e9b23/dockerhub/cloudflare/cloudflared:latest
-          args:
-            - tunnel
-            - --no-autoupdate
-            - --edge-ip-version
-            - "4"
-            - --metrics
-            - 0.0.0.0:2000
-            - run
-            - --token-file
-            - /var/secrets/token
-          env:
-            - name: HOME
-              value: /tmp
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop:
-                - ALL
-          ports:
-            - name: cf-metrics
-              containerPort: 2000
-              protocol: TCP
-          readinessProbe:
-            httpGet:
-              path: /ready
-              port: cf-metrics
-            initialDelaySeconds: 5
-            periodSeconds: 10
-          resources:
-            requests:
-              cpu: 50m
-              memory: 64Mi
-            limits:
-              cpu: 200m
-              memory: 128Mi
-          volumeMounts:
-            - name: cloudflared-secret
-              mountPath: /var/secrets
-              readOnly: true
-            - name: tmp
-              mountPath: /tmp
       volumes:
         - name: data
           persistentVolumeClaim:
@@ -179,11 +137,3 @@ spec:
         - name: config
           configMap:
             name: pumpkin-config
-        - name: cloudflared-secret
-          csi:
-            driver: secrets-store-gke.csi.k8s.io
-            readOnly: true
-            volumeAttributes:
-              secretProviderClass: cloudflared-tunnel
-        - name: tmp
-          emptyDir: {}

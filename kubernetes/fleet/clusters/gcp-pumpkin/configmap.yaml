@@ -8,15 +8,13 @@ data:
     default_difficulty = "Normal"
     default_gamemode = "Survival"
     hardcore = false
-    white_list = false
+    white_list = true
     allow_nether = true
     allow_end = true
 
     [networking.java]
     address = "0.0.0.0:25565"
-    # Offline mode while private nodes have no outbound egress to sessionserver.mojang.com;
-    # set back to true once VPN/egress is configured.
-    online_mode = false
+    online_mode = true
     motd = "PumpkinMC on GKE Autopilot"
 
     [world]
