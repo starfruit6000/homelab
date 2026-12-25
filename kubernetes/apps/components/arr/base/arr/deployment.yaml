@@ -33,7 +33,7 @@ spec:
               mountPath: /data
       containers:
         - name: radarr
-          image: ghcr.io/home-operations/radarr:7.1.1@sha256:413f77b7d1620fab6cf6910f1872d86326d0f18bb6eef9c5c98cdbb497670a2c
+          image: ghcr.io/home-operations/radarr:7.1.2@sha256:ea10683a300bada07014f0aced845487aeef8b0956e179b9a183bcfcb7c9ef73
           env:
             - name: RADARR__AUTH__APIKEY
               valueFrom:
@@ -63,7 +63,7 @@ spec:
               mountPath: /config
 
         - name: sonarr
-          image: ghcr.io/home-operations/sonarr:5.0.0@sha256:921745682cc184349373b740a146596adb6289e3a17377cdacccebaa49f8eab0
+          image: ghcr.io/home-operations/sonarr:5.0.0@sha256:fe7ae20ae8230a13bf1cc6998cc322fbbc7c58b1fb898bf73e8beda7c98f8843
           env:
             - name: SONARR__AUTH__APIKEY
               valueFrom:
@@ -93,7 +93,7 @@ spec:
               mountPath: /config
 
         - name: prowlarr
-          image: ghcr.io/home-operations/prowlarr:3.2.0@sha256:736df3c558c88ead5bcb132e7325855c58434ff3254a9dbc514a3501788a7a3c
+          image: ghcr.io/home-operations/prowlarr:3.2.1@sha256:7c632a95c5a5d131c7df5a448eb022b7d4c0634836bea2196efae24fbdce16dc
           env:
             - name: PROWLARR__AUTH__APIKEY
               valueFrom:
