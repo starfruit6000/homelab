@@ -38,6 +38,7 @@ jobs:
           - opentofu/gcp/1-cicd
           - opentofu/gcp/2-org
           - opentofu/gcp/3-projects
+          - opentofu/gcp/4-app-infra/pumpkin
           - opentofu/gcp/4-app-infra/velero-dev
           - opentofu/gcp/4-app-infra/velero-prod
           - opentofu/grafana-cloud
