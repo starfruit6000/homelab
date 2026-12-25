@@ -113,6 +113,14 @@ resource "google_storage_bucket_iam_member" "state_admin" {
   }
 }
 
+resource "google_storage_bucket_iam_member" "state_lister" {
+  for_each = local.projects
+
+  bucket = local.bootstrap.state_bucket
+  role   = local.bootstrap.state_bucket_lister_role
+  member = "serviceAccount:${module.projects[each.key].service_account_email}"
+}
+
 resource "google_storage_bucket_iam_member" "state_projects_viewer" {
   for_each = local.projects
 
