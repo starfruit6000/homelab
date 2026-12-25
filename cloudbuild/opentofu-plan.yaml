@@ -43,7 +43,7 @@ steps:
         fi
 
   - id: upload-plan-and-queue-apply
-    name: gcr.io/cloud-builders/gcloud:latest@sha256:9dbfff03c99ecaf0c49f50503fac6b739495f68ad8c31b7409ce76bdf4dedfb2
+    name: gcr.io/cloud-builders/gcloud:latest@sha256:bd9d983a252b872d55d26636b19c86dd5561f9e79fac0e8df0de40f60524802d
     entrypoint: bash
     args:
       - -ceu
