@@ -1,2 +1,2 @@
 cluster_name = "meddle-local"
-is_local = true
+is_local     = true

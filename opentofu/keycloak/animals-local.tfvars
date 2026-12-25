@@ -1,2 +1,2 @@
 cluster_name = "animals-local"
-is_local = true
+is_local     = true
