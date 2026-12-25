@@ -1,0 +1,44 @@
+name: pumpkin-manager
+
+on:
+  pull_request:
+    paths:
+      - "services/pumpkin-manager/**"
+      - ".github/workflows/pumpkin-manager.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "services/pumpkin-manager/**"
+      - ".github/workflows/pumpkin-manager.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/pumpkin-manager
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: services/pumpkin-manager/go.mod
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: go test -race -v ./...
+
+  docker-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Verify container image build
+        run: docker build --file services/pumpkin-manager/Dockerfile services/pumpkin-manager
