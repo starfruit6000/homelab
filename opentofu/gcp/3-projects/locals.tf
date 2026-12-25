@@ -55,6 +55,7 @@ locals {
     for project_key in keys(local.projects) : {
       for role in [
         "roles/cloudbuild.builds.approver",
+        "roles/cloudbuild.builds.editor",
         "roles/cloudbuild.builds.viewer",
         "roles/logging.viewer",
         ] : "${project_key}/${role}" => {
