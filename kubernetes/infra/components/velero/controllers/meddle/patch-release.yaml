@@ -1,0 +1,35 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: velero
+spec:
+  values:
+    extraVolumes:
+      - name: gcp-token
+        projected:
+          sources:
+            - serviceAccountToken:
+                audience: //iam.googleapis.com/projects/220137333205/locations/global/workloadIdentityPools/velero-meddle/providers/rke2
+                expirationSeconds: 3600
+                path: token
+      - name: gcp-credentials
+        configMap:
+          name: velero-gcp-credentials
+    configuration:
+      backupStorageLocation:
+        - name: default
+          provider: gcp
+          bucket: velero-prod-ac13-velero
+          prefix: homelab
+          default: true
+          accessMode: ReadWrite
+    schedules:
+      daily:
+        disabled: false
+        schedule: "0 3 * * *"
+        template:
+          ttl: 168h0m0s
+          storageLocation: default
+          snapshotVolumes: true
+          snapshotMoveData: false
+          defaultVolumesToFsBackup: false
