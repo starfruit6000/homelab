@@ -37,6 +37,37 @@ locals {
         "roles/storage.admin",
       ]
     }
+    "pumpkin" = {
+      folder          = "production"
+      deletion_policy = "PREVENT"
+      activate_apis = [
+        "artifactregistry.googleapis.com",
+        "cloudbuild.googleapis.com",
+        "cloudresourcemanager.googleapis.com",
+        "cloudscheduler.googleapis.com",
+        "compute.googleapis.com",
+        "container.googleapis.com",
+        "iam.googleapis.com",
+        "iamcredentials.googleapis.com",
+        "logging.googleapis.com",
+        "monitoring.googleapis.com",
+        "run.googleapis.com",
+        "storage.googleapis.com",
+        "sts.googleapis.com",
+      ]
+      deployer_roles = [
+        "roles/artifactregistry.admin",
+        "roles/cloudscheduler.admin",
+        "roles/compute.networkAdmin",
+        "roles/compute.securityAdmin",
+        "roles/container.admin",
+        "roles/iam.serviceAccountAdmin",
+        "roles/iam.serviceAccountUser",
+        "roles/resourcemanager.projectIamAdmin",
+        "roles/run.admin",
+        "roles/storage.admin",
+      ]
+    }
   }
 
   deployer_project_roles = merge([
