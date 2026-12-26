@@ -29,7 +29,7 @@ spec:
         name: velero-server
     initContainers:
       - name: velero-plugin-for-gcp
-        image: velero/velero-plugin-for-gcp:v1.14.5@sha256:85261bae3583197b47a04d8a59350855628ee390c335478cdf5c2fb5005cb4a7
+        image: velero/velero-plugin-for-gcp:v1.15.0@sha256:ac370fe56357d432c5bc1290fc009d163bd3eb58db39c0d454bbff50b40df2ca
         imagePullPolicy: IfNotPresent
         volumeMounts:
           - mountPath: /target
