@@ -1,4 +1,12 @@
-{ pkgs, ... }:
+{
+  lib,
+  pkgs,
+  ...
+}:
+let
+  # renovate: datasource=github-releases depName=rancher/rke2 extractVersion=^v(?<version>\d+\.\d+)\.\d+\+rke2r\d+$ versioning=semver-coerced
+  rke2Minor = "1.37";
+in
 {
   # Cilium manages Kubernetes networking and L2 announcements directly.
   networking.firewall.enable = false;
@@ -15,7 +23,7 @@
   services.rke2 = {
     enable = true;
     role = "server";
-    package = pkgs.rke2_1_37;
+    package = pkgs.${"rke2_${lib.replaceStrings [ "." ] [ "_" ] rke2Minor}"};
     cni = "cilium";
     disable = [
       "rke2-ingress-nginx"
