@@ -4,3 +4,29 @@ resources:
   - ../base
 components:
   - ../components/local
+patches:
+  - patch: |-
+      apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: data
+      spec:
+        resources:
+          requests:
+            storage: 8Gi
+  - patch: |-
+      apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: jellyfin-config
+      spec:
+        resources:
+          requests:
+            storage: 2Gi
+  - target:
+      kind: PersistentVolumeClaim
+      name: (qbittorrent-config|prowlarr-config|sonarr-config|radarr-config|configarr-cache)
+    patch: |-
+      - op: replace
+        path: /spec/resources/requests/storage
+        value: 1Gi

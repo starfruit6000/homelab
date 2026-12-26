@@ -6,6 +6,7 @@
 
   networking.hostName = "echoes";
   networking.hostId = "6bba5d7b";
+  homelab.cluster = "meddle";
 
   homelab.dac = {
     enable = true;

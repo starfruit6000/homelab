@@ -1,5 +1,49 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-- ../base
-- secret.enc.yaml
+  - ../base
+  - secret.enc.yaml
+patches:
+  - patch: |-
+      apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: download
+      spec:
+        resources:
+          requests:
+            storage: 8Gi
+  - patch: |-
+      apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: music
+      spec:
+        resources:
+          requests:
+            storage: 4Gi
+  - patch: |-
+      apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: redmanager-transmission-shared
+      spec:
+        resources:
+          requests:
+            storage: 2Gi
+  - target:
+      kind: PersistentVolumeClaim
+      name: (transmission-config|navidrome-config)
+    patch: |-
+      - op: replace
+        path: /spec/resources/requests/storage
+        value: 1Gi
+  - target:
+      group: postgresql.cnpg.io
+      version: v1
+      kind: Cluster
+      name: redmanager-db
+    patch: |-
+      - op: replace
+        path: /spec/storage/pvcTemplate/resources/requests/storage
+        value: 2Gi

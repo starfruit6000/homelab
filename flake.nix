@@ -29,12 +29,15 @@
           age
           ansible
           fluxcd
+          jq
           kubectl
           kubernetes-helm
           kustomize
           nixfmt
           opentofu
+          renovate
           sops
+          velero
         ];
       };
 

@@ -41,4 +41,4 @@ Repository guide for AI coding agents working in `homelab`.
   - NixOS: Enter the flake devShell (`nix develop`), check formatting (`nix fmt -- --fail-on-change`), and evaluate target `nixosConfigurations` (`dogs`, `echoes`, `dogs-local`, `echoes-local`).
   - Kubernetes: Run `kustomize build` on modified components/overlays.
   - OpenTofu: Run `tofu fmt -check` and `tofu validate` in modified stacks.
-  - Renovate: When adding or updating tracked versions or `renovate.json`, run `renovate-config-validator --strict` and `renovate --platform=local --dry-run=extract` to confirm Renovate detects the dependency and its `currentValue`.
+  - Renovate: When adding or updating tracked versions or `renovate.json`, run `renovate-config-validator --strict` and `renovate --platform=local --dry-run=extract` inside `nix develop` to confirm Renovate detects the dependency and its `currentValue`.
