@@ -11,7 +11,7 @@ substitutions:
 
 steps:
   - id: tofu-plan
-    name: ghcr.io/opentofu/opentofu:1.13.11@sha256:5223c0208298aa2af371ed072cb2401b60823c5508e56060d0b89d60c19a691f
+    name: ghcr.io/opentofu/opentofu:1.13.13@sha256:d81dd6c4c57a513130c322e491ee88aa0524ff210e84a0b2f117f36f789bcf5a
     entrypoint: sh
     args:
       - -eu
