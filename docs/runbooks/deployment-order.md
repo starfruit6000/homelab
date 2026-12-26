@@ -6,7 +6,7 @@ Follow these steps in order when standing up the homelab.
    - Follow [opentofu/gcp/README.md](../../opentofu/gcp/README.md) (`0-bootstrap` -> `1-cicd` -> `2-org` -> `3-projects` -> `4-app-infra/velero-dev` and `4-app-infra/velero-prod`).
 
 2. Local VM clusters (`echoes-local` / `meddle-local` and `dogs-local` / `animals-local`)
-   - Boot VMs: [local-clusters.md](local-clusters.md)
+   - Start VMs on `t14gen3` via [starfruit6000/nixos-config](https://github.com/starfruit6000/nixos-config) (`sudo systemctl start echoes-local dogs-local`)
    - Provision ZFS: [installation.md](installation.md)
    - Bootstrap Flux, fetch kubeconfigs, and verify CSI snapshots: [cluster-bootstrap.md](cluster-bootstrap.md) (Local VMs settings)
 
