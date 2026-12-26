@@ -29,7 +29,7 @@ Repository guide for AI coding agents working in `homelab`.
 - Delivery model: Clusters reconcile signed per-component OCI artifacts published to `ghcr.io` (`.github/workflows/publish-oci.yml` + keyless Cosign OIDC), not raw Git paths (`GitRepository`).
 - Required coupling for new components: Adding an infra or app component requires updating all 3 places:
   1. Manifests under `kubernetes/{infra,apps}/components/<name>/` (`controllers/` + `configs/` split for infra).
-  2. Its `ResourceSet` entry in `kubernetes/fleet/tenants/infra.yaml` or `kubernetes/fleet/tenants/apps.yaml`.
+  2. Its `ResourceSet` entry in `kubernetes/fleet/tenants/` (`base/infra.yaml`, `components/apps/apps.yaml`, or an optional tenant component under `components/`).
   3. Its build/push matrix entry in `.github/workflows/publish-oci.yml`.
 
 ## Conventions & Validation

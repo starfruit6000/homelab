@@ -1,0 +1,36 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+patches:
+  - target:
+      group: fluxcd.controlplane.io
+      version: v1
+      kind: ResourceSet
+      name: infra
+    patch: |-
+      - op: add
+        path: /spec/inputs/-
+        value:
+          tenant: "node-feature-discovery"
+          tag: "${ARTIFACT_TAG}"
+          environment: "${ENVIRONMENT}"
+      - op: add
+        path: /spec/inputs/-
+        value:
+          tenant: "inteldeviceplugins-system"
+          tag: "${ARTIFACT_TAG}"
+          environment: "${ENVIRONMENT}"
+  - target:
+      group: fluxcd.controlplane.io
+      version: v1
+      kind: ResourceSet
+      name: apps
+    patch: |-
+      - op: add
+        path: /spec/dependsOn/-
+        value:
+          apiVersion: kustomize.toolkit.fluxcd.io/v1
+          kind: Kustomization
+          name: infra-configs
+          namespace: inteldeviceplugins-system
+          ready: true
+          readyExpr: status.observedGeneration >= 0
