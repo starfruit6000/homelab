@@ -3,11 +3,9 @@ kind: Kustomization
 resources:
 - eg-announcement.yaml
 - ipam-eg.yaml
-- ipam-nfs.yaml
 - ipam-public-eg.yaml
 - ipam-sso-eg.yaml
 - namespace.yaml
-- nfs-announcement.yaml
 - public-eg-announcement.yaml
 - release.yaml
 - repository.yaml

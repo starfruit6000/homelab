@@ -4,4 +4,3 @@ resources:
   - ciliumnetworkpolicy-admin-aggregate.yaml
   - cnpg-admin-aggregate.yaml
   - gateway-api-admin-aggregation.yaml
-  - seaweedfs-admin-aggregate.yaml

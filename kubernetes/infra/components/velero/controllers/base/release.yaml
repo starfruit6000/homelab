@@ -20,28 +20,10 @@ spec:
         kind: HelmRepository
         name: velero
   values:
-    initContainers:
-      - name: velero-plugin-for-aws
-        image: velero/velero-plugin-for-aws:v1.15.0@sha256:cb8fdbefc54e2d99b124f6611bc8cad31a1e546689dfb2a32c9307339c492750
-        imagePullPolicy: IfNotPresent
-        volumeMounts:
-          - mountPath: /target
-            name: plugins
+    backupsEnabled: false
     credentials:
-      useSecret: true
-      existingSecret: velero-s3-credentials
+      useSecret: false
     configuration:
-      backupStorageLocation:
-        - name: default
-          provider: aws
-          bucket: velero-backups
-          credential:
-            name: velero-s3-credentials
-            key: cloud
-          config:
-            objectLockEnabled: true
-            region: default
-            s3ForcePathStyle: true
-            s3Url: http://seaweed-s3.seaweedfs-operator.svc.cluster.local:8333
+      backupStorageLocation: []
       volumeSnapshotLocation: []
       features: EnableCSI

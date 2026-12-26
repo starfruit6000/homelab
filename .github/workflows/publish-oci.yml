@@ -34,8 +34,6 @@ jobs:
             path: kubernetes/infra/components/cert-manager
           - artifact: infra/openebs
             path: kubernetes/infra/components/openebs
-          - artifact: infra/seaweedfs-operator
-            path: kubernetes/infra/components/seaweedfs-operator
           - artifact: infra/velero
             path: kubernetes/infra/components/velero
           - artifact: infra/envoy-gateway-system
@@ -63,12 +61,6 @@ jobs:
             path: kubernetes/apps/components/seerr
           - artifact: apps/redmanager
             path: kubernetes/apps/components/redmanager
-          - artifact: apps/copyparty
-            path: kubernetes/apps/components/copyparty
-          - artifact: apps/s3
-            path: kubernetes/apps/components/s3
-          - artifact: apps/nfsserver
-            path: kubernetes/apps/components/nfsserver
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

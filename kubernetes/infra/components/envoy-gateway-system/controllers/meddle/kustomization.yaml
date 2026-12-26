@@ -6,4 +6,3 @@ patches:
   - path: patch-envoy-lb-pool.yaml
   - path: patch-envoy-public-lb-pool.yaml
   - path: patch-envoy-sso-lb-pool.yaml
-  - path: patch-nfs-lb-pool.yaml
