@@ -52,7 +52,7 @@
     from tempfile import TemporaryDirectory
 
     # Extract explicitly tagged bash blocks from the runbook.
-    runbook = Path("${../../docs/runbooks/installation.md}").read_text()
+    runbook = Path("${../../docs/installation.md}").read_text()
     blocks = dict(
         re.findall(
             r"^<!-- test:([a-z0-9-]+) -->\n```bash\n(.*?)^```",

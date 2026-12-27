@@ -56,7 +56,26 @@ sed -i "s|https://127.0.0.1:6443|https://${HOST}:${API_PORT}|" "$KUBECONFIG"
 | `arr` | `qbittorrent-secret` | `WIREGUARD_PRIVATE_KEY` | Primary only | ProtonVPN WireGuard config (`PrivateKey`, port forwarding enabled) |
 | `redmanager` | `redmanager-secret` | `WIREGUARD_PRIVATE_KEY`, `RED_API_KEY` | Primary only | ProtonVPN WireGuard config (`PrivateKey`, port forwarding enabled); `RED_API_KEY` |
 
-Primary and standby:
+### Primary and standby
+
+#### `cert-manager` (`cloudflare-api-token-secret`)
+
+Create a separate Cloudflare API token for each cluster:
+
+1. Open the Cloudflare Dashboard and navigate to My Profile -> API Tokens -> Create Token -> Create Custom Token.
+2. Under Permissions, add `Zone:Zone:Read` and `Zone:DNS:Edit`.
+3. Under Zone Resources, select `Include` -> `Specific zone` -> `parents-basement.win`.
+4. Create the token and export it as `CERT_MANAGER_CLOUDFLARE_API_TOKEN`.
+
+#### `alloy` (`alloy`)
+
+Retrieve the Prometheus and Loki endpoints and user IDs for the `parentsxbasement` Grafana Cloud stack, and create a separate Access Policy token for each cluster:
+
+1. Prometheus (`GRAFANA_CLOUD_PROMETHEUS_URL`, `GRAFANA_CLOUD_PROMETHEUS_USER`): open `https://grafana.com/orgs/parentsxbasement/hosted-metrics/3144080`. Copy the Remote Write Endpoint (must end in `/api/prom/push`) as `GRAFANA_CLOUD_PROMETHEUS_URL` and the Username / Instance ID as `GRAFANA_CLOUD_PROMETHEUS_USER`.
+2. Loki (`GRAFANA_CLOUD_LOKI_URL`, `GRAFANA_CLOUD_LOKI_USER`): open `https://grafana.com/orgs/parentsxbasement`, select stack `parentsxbasement`, then Loki -> Details. Copy the Loki URL and append `/loki/api/v1/push` as `GRAFANA_CLOUD_LOKI_URL`, and copy User as `GRAFANA_CLOUD_LOKI_USER`.
+3. Access Policy token (`GRAFANA_CLOUD_TOKEN`): open `https://grafana.com/orgs/parentsxbasement`, navigate to Security -> Access Policies, and create an access policy scoped to the `parentsxbasement` stack with `metrics:write` and `logs:write`. Add a token (one separate token per cluster) and export it as `GRAFANA_CLOUD_TOKEN`.
+
+Apply the primary and standby secrets:
 
 ```bash
 kubectl -n cert-manager create secret generic cloudflare-api-token-secret \
@@ -72,7 +91,30 @@ kubectl -n alloy create secret generic alloy \
   --dry-run=client -o yaml | kubectl apply -f -
 ```
 
-Primary only (`meddle`, `meddle-local`):
+### Primary only (`meddle`, `meddle-local`)
+
+#### `external-dns` (`cloudflare-api-key`)
+
+Create a dedicated Cloudflare API token separate from the `cert-manager` token:
+
+1. Open the Cloudflare Dashboard and navigate to My Profile -> API Tokens -> Create Token -> Create Custom Token.
+2. Under Permissions, add `Zone:Zone:Read` and `Zone:DNS:Edit`.
+3. Under Zone Resources, select `Include` -> `Specific zone` -> `parents-basement.win`.
+4. Create the token and export it as `EXTERNAL_DNS_CLOUDFLARE_API_TOKEN`.
+
+#### `arr` (`qbittorrent-secret`)
+
+1. Open the ProtonVPN Account portal (`https://account.protonvpn.com`) and navigate to Downloads -> WireGuard configuration -> Create configuration.
+2. Select a P2P server, enable `NAT-PMP (Port Forwarding)`, and leave `Moderate NAT` off.
+3. Click Create and download the `.conf` file.
+4. Copy the `PrivateKey` value from the `[Interface]` section and export it as `QBITTORRENT_WG_PRIVATE_KEY`.
+
+#### `redmanager` (`redmanager-secret`)
+
+1. In the ProtonVPN Account portal (`https://account.protonvpn.com`), create a separate WireGuard configuration following the same steps (P2P server, `NAT-PMP (Port Forwarding)` enabled, `Moderate NAT` off), download the `.conf` file, and export `PrivateKey` from `[Interface]` as `REDMANAGER_WG_PRIVATE_KEY`.
+2. Export `RED_API_KEY` in your shell.
+
+Apply the primary-only secrets:
 
 ```bash
 kubectl -n external-dns create secret generic cloudflare-api-key \

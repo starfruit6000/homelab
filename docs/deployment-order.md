@@ -3,7 +3,7 @@
 Follow these steps in order when standing up the homelab.
 
 1. Google Cloud infrastructure
-   - Follow [opentofu/gcp/README.md](../../opentofu/gcp/README.md) (`0-bootstrap` -> `1-cicd` -> `2-org` -> `3-projects` -> `4-app-infra/velero-dev` and `4-app-infra/velero-prod`).
+   - Follow [opentofu/gcp/README.md](../opentofu/gcp/README.md) (`0-bootstrap` -> `1-cicd` -> `2-org` -> `3-projects` -> `4-app-infra/velero-dev` and `4-app-infra/velero-prod`).
 
 2. Local VM clusters (`echoes-local` / `meddle-local` and `dogs-local` / `animals-local`)
    - Start VMs on `t14gen3` via [starfruit6000/nixos-config](https://github.com/starfruit6000/nixos-config) (`sudo systemctl start echoes-local dogs-local`)
