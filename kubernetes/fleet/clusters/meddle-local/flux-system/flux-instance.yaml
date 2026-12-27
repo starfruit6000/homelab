@@ -39,12 +39,3 @@ spec:
               matchOIDCIdentity:
               - issuer: ^https://token\.actions\.githubusercontent\.com$
                 subject: ^https://github\.com/starfruit6000/homelab/\.github/workflows/publish-oci\.yml@refs/(heads/main|tags/v.*)$
-      - target:
-          kind: Kustomization
-        patch: |
-          - op: add
-            path: /spec/decryption
-            value:
-              provider: sops
-              secretRef:
-                name: flux-sops
