@@ -1,0 +1,26 @@
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: Password
+metadata:
+  name: mcp-api-key
+spec:
+  length: 64
+  symbols: 0
+  allowRepeat: true
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: mcp-api-key
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    template:
+      engineVersion: v2
+      data:
+        mcp-client: "{{ .password }}"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: mcp-api-key
