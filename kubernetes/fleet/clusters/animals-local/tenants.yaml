@@ -44,6 +44,9 @@ spec:
             - tenant: "velero"
               tag: "${ARTIFACT_TAG}"
               environment: "${ENVIRONMENT}"
+            - tenant: "alloy"
+              tag: "${ARTIFACT_TAG}"
+              environment: "${ENVIRONMENT}"
     - target:
         group: fluxcd.controlplane.io
         version: v1

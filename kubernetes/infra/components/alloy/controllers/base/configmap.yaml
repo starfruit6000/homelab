@@ -12,6 +12,10 @@ data:
           password = env("GRAFANA_CLOUD_TOKEN")
         }
       }
+
+      external_labels = {
+        cluster = "${CLUSTER_NAME}",
+      }
     }
 
     loki.write "grafanacloud" {
@@ -22,6 +26,15 @@ data:
           password = env("GRAFANA_CLOUD_TOKEN")
         }
       }
+
+      external_labels = {
+        cluster = "${CLUSTER_NAME}",
+      }
+    }
+
+    loki.source.kubernetes_events "k8s_events" {
+      log_format = "json"
+      forward_to = [loki.write.grafanacloud.receiver]
     }
 
     discovery.kubernetes "pods" {
@@ -107,5 +120,24 @@ data:
         regex         = "(^$|POD)"
       }
 
+      forward_to = [prometheus.remote_write.grafanacloud.receiver]
+    }
+
+    prometheus.scrape "kube_state_metrics" {
+      scrape_interval = "60s"
+      targets = [
+        {
+          "__address__" = "kube-state-metrics.alloy.svc.cluster.local:8080",
+        },
+      ]
+      forward_to = [prometheus.relabel.kube_state_metrics_filter.receiver]
+    }
+
+    prometheus.relabel "kube_state_metrics_filter" {
+      rule {
+        action        = "keep"
+        source_labels = ["__name__"]
+        regex         = "(kube_pod_status_phase|kube_pod_status_ready|kube_pod_container_status_ready|kube_pod_container_status_restarts_total|kube_pod_container_status_waiting_reason|kube_pod_container_status_terminated_reason|kube_deployment_status_replicas_available|kube_deployment_status_replicas_unavailable|kube_deployment_spec_replicas|kube_statefulset_status_replicas_ready|kube_statefulset_replicas|kube_daemonset_status_number_unavailable|kube_daemonset_status_number_ready|kube_job_status_failed|kube_job_status_succeeded|kube_node_status_condition|kube_persistentvolumeclaim_status_phase)"
+      }
       forward_to = [prometheus.remote_write.grafanacloud.receiver]
     }
