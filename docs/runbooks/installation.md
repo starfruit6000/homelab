@@ -12,7 +12,7 @@ ls -l /dev/disk/by-id/
 
 ## Encrypted root on bare metal
 
-### 1. Live ISO — Tang connectivity and NIC driver
+### 1. Live ISO: Tang connectivity and NIC driver
 
 <!-- test:check-tang -->
 ```bash
@@ -28,7 +28,7 @@ In `nixos/hosts/<host>.nix`, set `homelab.osDisk` to the whole-disk ATA or NVMe
 by-id path. Exclude `tank` members by WWN. Add the management NIC driver to
 `boot.initrd.availableKernelModules` if modular.
 
-### 2. Live ISO — verify LUKS2 after disko
+### 2. Live ISO: verify LUKS2 after disko
 
 <!-- test:inspect-root -->
 ```bash
@@ -40,14 +40,14 @@ by-id path. Exclude `tank` members by WWN. Add the management NIC driver to
 )
 ```
 
-### 3. Tang server — signing key thumbprint
+### 3. Tang server: signing key thumbprint
 
 <!-- test:tang-show-keys -->
 ```bash
 tang-show-keys 7500
 ```
 
-### 4. Live ISO — bind root to Tang
+### 4. Live ISO: bind root to Tang
 
 Keep the LUKS passphrase for recovery.
 
