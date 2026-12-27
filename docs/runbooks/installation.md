@@ -74,6 +74,8 @@ clevis luks list -d /dev/disk/by-partlabel/disk-os-luks
 
 ### 1. Create keyfile
 
+Use the same passphrase on both hosts in a primary/standby pair (`echoes` and `dogs`, or `echoes-local` and `dogs-local`) so encrypted ZFS replication works.
+
 <!-- test:create-keyfile -->
 ```bash
 (

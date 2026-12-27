@@ -20,6 +20,8 @@ Repository guide for AI coding agents working in `homelab`.
 | `echoes` (`echoes.home.parents-basement.win`) | `meddle` | Primary ZFS + RKE2 server (Intel VA-API/QSV transcoding) | OS on `/dev/nvme0n1`; 6-disk RAIDZ2 encrypted `tank` (`tank/v3`) |
 | `dogs` (`dogs.home.parents-basement.win`) | `animals` | Secondary ZFS + RKE2 server (IPv6 DAC link) | OS on dedicated boot disk; 8-disk RAIDZ2 encrypted `tank` (`tank/v3`) |
 
+Both hosts in a primary/standby pair (`echoes` and `dogs`, or `echoes-local` and `dogs-local`) must share the same ZFS `tank` passphrase for encrypted ZFS replication.
+
 ## FluxCD D2 Reference Architecture (`kubernetes/`)
 
 - Monorepo layout: `kubernetes/` implements the FluxCD D2 reference architecture (`d2-fleet`, `d2-infra`, `d2-apps`) with all 3 reference repos merged into one repository:
