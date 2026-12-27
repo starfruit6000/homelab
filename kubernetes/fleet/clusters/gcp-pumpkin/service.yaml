@@ -4,11 +4,12 @@ metadata:
   name: pumpkin
   namespace: gcp-pumpkin
 spec:
-  type: ClusterIP
+  type: NodePort
   selector:
     app.kubernetes.io/name: pumpkin
   ports:
     - name: minecraft
       port: 25565
       targetPort: minecraft
+      nodePort: 30565
       protocol: TCP
