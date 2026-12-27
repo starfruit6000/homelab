@@ -23,8 +23,3 @@ disabled_tools = ["nodes_log", "nodes_stats_summary"]
 group = ""
 version = "v1"
 kind = "Secret"
-
-[[denied_resources]]
-group = "seaweed.seaweedfs.com"
-version = "v1"
-kind = "S3Credentials"

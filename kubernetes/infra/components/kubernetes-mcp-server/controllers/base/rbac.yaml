@@ -220,15 +220,6 @@ rules:
       - pushsecrets
       - secretstores
     verbs: ["get", "list", "watch"]
-  # SeaweedFS CRDs (explicitly excludes s3credentials)
-  - apiGroups: ["seaweed.seaweedfs.com"]
-    resources:
-      - buckets
-      - s3identities
-      - s3policies
-      - s3policybindings
-      - seaweeds
-    verbs: ["get", "list", "watch"]
   # Velero CRDs
   - apiGroups: ["velero.io"]
     resources:
