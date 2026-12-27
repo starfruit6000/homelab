@@ -14,6 +14,13 @@ in
 {
   homelab.cluster = cluster;
 
+  # Match the direct-kernel QEMU launcher's default ext4 root.
+  boot.loader.grub.enable = false;
+  fileSystems."/" = {
+    device = "/dev/disk/by-label/nixos";
+    fsType = "ext4";
+  };
+
   virtualisation.vmVariant = {
     imports = [ ../modules/vm-tank.nix ];
 

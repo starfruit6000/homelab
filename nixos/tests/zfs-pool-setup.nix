@@ -46,20 +46,11 @@
 
   testScript = ''
     import os
-    import re
     import subprocess
-    from pathlib import Path
     from tempfile import TemporaryDirectory
 
-    # Extract explicitly tagged bash blocks from the runbook.
-    runbook = Path("${../../docs/runbooks/installation.md}").read_text()
-    blocks = dict(
-        re.findall(
-            r"^<!-- test:([a-z0-9-]+) -->\n```bash\n(.*?)^```",
-            runbook,
-            re.M | re.S,
-        )
-    )
+    ${import ./runbook.nix}
+
     inspect_disks = blocks["inspect-disks"]
     create_keyfile = blocks["create-keyfile"]
     create_pool = blocks["create-pool"]
