@@ -11,7 +11,7 @@ export PUMPKIN_PROJECT_ID="<PUMPKIN_PROJECT_ID>"
 export WORLD_BUCKET="gs://<WORLD_IMPORTS_BUCKET>"
 
 gcloud container clusters get-credentials gcp-pumpkin \
-  --region europe-west10 \
+  --region europe-west3 \
   --project "${PUMPKIN_PROJECT_ID}" \
   --dns-endpoint
 ```

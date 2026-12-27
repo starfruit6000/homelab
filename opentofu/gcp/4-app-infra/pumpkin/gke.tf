@@ -9,6 +9,12 @@ resource "google_project_iam_member" "gke_node_sa" {
   member  = "serviceAccount:${google_service_account.gke_nodes.email}"
 }
 
+resource "google_project_iam_member" "org_admins_gke_admin" {
+  project = local.project.project_id
+  role    = "roles/container.admin"
+  member  = "group:${local.group_org_admins}"
+}
+
 resource "google_container_cluster" "gcp_pumpkin" {
   name                = "gcp-pumpkin"
   location            = local.default_region
