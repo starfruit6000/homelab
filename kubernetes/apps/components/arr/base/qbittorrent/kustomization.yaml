@@ -5,6 +5,8 @@ resources:
 - config.yaml
 - data-pvc.yaml
 - deployment.yaml
+- externalsecret.yaml
 - httproute.yaml
+- password.yaml
 - scripts-configmap.yaml
 - service.yaml

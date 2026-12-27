@@ -99,25 +99,33 @@ spec:
             timeoutSeconds: 10
             failureThreshold: 3
 
-        - name: gomplate-qbittorrent-config
-          image: hairyhenderson/gomplate:alpine@sha256:30ecf253fc88004240c8fca642182c81337ca62d7f70712c00610de979ea24db
+        - name: render-qbittorrent-config
+          image: python:3.14-alpine@sha256:9d944bbbe74e157fd2489f44c5217fdf29c5edde90a11f1a99626570ae0ce193
           env:
-            - name: QBITTORRENT_PASS_HASH
-              valueFrom:
-                secretKeyRef:
-                  name: qbittorrent-secret
-                  key: QBITTORRENT_PASS_HASH
             - name: QBITTORRENT_USER
               valueFrom:
-                secretKeyRef:
-                  name: qbittorrent-secret
+                configMapKeyRef:
+                  name: qbittorrent-config-tmpl
                   key: QBITTORRENT_USER
+            - name: QBITTORRENT_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: qbittorrent-generated-secret
+                  key: QBITTORRENT_PASS
           command:
-            - /bin/gomplate
-            - -f
-            - /tmp/qBittorrent.conf.tmpl
-            - -o
-            - /config/qBittorrent/qBittorrent.conf
+            - python3
+            - -c
+            - |
+              import base64, hashlib, os
+              from pathlib import Path
+              salt = os.urandom(16)
+              dk = hashlib.pbkdf2_hmac("sha512", os.environ["QBITTORRENT_PASS"].encode(), salt, 100000)
+              pass_hash = f"{base64.b64encode(salt).decode()}:{base64.b64encode(dk).decode()}"
+              tmpl = Path("/tmp/qBittorrent.conf.tmpl").read_text()
+              out = tmpl.replace("__QBITTORRENT_USER__", os.environ["QBITTORRENT_USER"]).replace("__QBITTORRENT_PASS_HASH__", pass_hash)
+              dst = Path("/config/qBittorrent/qBittorrent.conf")
+              dst.parent.mkdir(parents=True, exist_ok=True)
+              dst.write_text(out)
           volumeMounts:
             - name: config-map-tmpl
               mountPath: /tmp/qBittorrent.conf.tmpl
