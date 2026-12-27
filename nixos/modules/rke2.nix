@@ -47,6 +47,12 @@ in
       "fs.inotify.max_user_watches" = 524288;
     };
 
+    environment.variables.KUBECONFIG = "/etc/rancher/rke2/rke2.yaml";
+
+    security.sudo.extraConfig = ''
+      Defaults env_keep += "KUBECONFIG"
+    '';
+
     environment.systemPackages = [
       pkgs.kubectl
       bootstrapFlux
@@ -61,7 +67,11 @@ in
         "rke2-ingress-nginx"
         "rke2-traefik"
       ];
-      extraFlags = [ "--disable-kube-proxy" ];
+      extraFlags = [
+        "--disable-kube-proxy"
+        "--write-kubeconfig-mode=0640"
+        "--write-kubeconfig-group=wheel"
+      ];
       manifests.cilium.content = {
         apiVersion = "helm.cattle.io/v1";
         kind = "HelmChartConfig";
