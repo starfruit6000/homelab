@@ -19,17 +19,14 @@ in
     settings = {
       PasswordAuthentication = false;
       KbdInteractiveAuthentication = false;
-      PermitRootLogin = "prohibit-password";
+      PermitRootLogin = "no";
     };
   };
 
-  users.users = {
-    root.openssh.authorizedKeys.keys = authorizedKeys;
-    gorgonzola5000 = {
-      isNormalUser = true;
-      extraGroups = [ "wheel" ];
-      openssh.authorizedKeys.keys = authorizedKeys;
-    };
+  users.users.gorgonzola5000 = {
+    isNormalUser = true;
+    extraGroups = [ "wheel" ];
+    openssh.authorizedKeys.keys = authorizedKeys;
   };
 
   security.sudo.wheelNeedsPassword = false;
