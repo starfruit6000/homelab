@@ -8,7 +8,7 @@ data:
     default_difficulty = "Normal"
     default_gamemode = "Survival"
     hardcore = false
-    white_list = false
+    white_list = true
     allow_nether = true
     allow_end = true
 
