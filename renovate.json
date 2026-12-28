@@ -138,11 +138,12 @@
     },
     {
       "customType": "regex",
+      "description": "Match the full Kustomize resource URL to update repeated versions in tags and filenames together",
       "managerFilePatterns": [
         "/(^|/)kustomization\\.ya?ml$/"
       ],
       "matchStrings": [
-        "#\\s*renovate:\\s*datasource=(?<datasource>[a-z-]+)\\s*depName=(?<depName>[^\\s]+)\\s*\\n\\s*-.*?(?<currentValue>\\d+\\.\\d+\\.\\d+)"
+        "#\\s*renovate:\\s*datasource=(?<datasource>[a-z-]+)\\s*depName=(?<depName>[^\\s]+)\\s*\\n\\s*-.*?(?<currentValue>\\d+\\.\\d+\\.\\d+)\\S*"
       ]
     }
   ]
