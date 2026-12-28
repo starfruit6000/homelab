@@ -15,15 +15,19 @@ on:
       - 'v*.*.*'
     paths:
       - kubernetes/**
+      - .github/workflows/publish-oci.yml
 
 jobs:
   flux-push:
+    # Only publish from refs trusted by the fleet's OCIRepository policies.
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
       id-token: write
     strategy:
+      fail-fast: false
       matrix:
         include:
           # d2-fleet
@@ -101,20 +105,37 @@ jobs:
           path: ${{ matrix.path }}
           diff-tag: ${{ steps.prep.outputs.tag }}
           tags: ${{ steps.prep.outputs.version }}
-      - name: Sign artifact
-        if: steps.push.outputs.pushed == 'true'
-        run: cosign sign --yes "$DIGEST_URL"
+      - name: Ensure a trusted signature for the published digest
+        shell: bash
         env:
+          REPOSITORY: ${{ steps.prep.outputs.repository }}
+          VERSION: ${{ steps.prep.outputs.version }}
+          ARTIFACT_PATH: ${{ matrix.path }}
           DIGEST_URL: ${{ steps.push.outputs.digest-url }}
-#      - name: Summarize published artifact
-#        env:
-#          REPOSITORY: ${{ steps.prep.outputs.repository }}
-#          DIGEST_URL: ${{ steps.push.outputs.digest-url }}
-#          PUSHED: ${{ steps.push.outputs.pushed }}
-#        run: |
-#          if [[ "$PUSHED" == true ]]; then
-#            echo "Published \`oci://${REPOSITORY}:latest\` from \`$GITHUB_SHA\`." >> "$GITHUB_STEP_SUMMARY"
-#            echo "Digest: \`$DIGEST_URL\`." >> "$GITHUB_STEP_SUMMARY"
-#          else
-#            echo "Unchanged: \`oci://${REPOSITORY}:latest\`." >> "$GITHUB_STEP_SUMMARY"
-#          fi
+        run: |
+          set -euo pipefail
+
+          verify_signature() {
+            cosign verify \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+              --certificate-identity-regexp "^https://github\.com/${GITHUB_REPOSITORY}/\.github/workflows/publish-oci\.yml@refs/(heads/main|tags/v.*)$" \
+              "$DIGEST_URL"
+          }
+
+          # On an empty diff the push action copies the version tag but returns no digest.
+          if [[ -z "$DIGEST_URL" ]]; then
+            manifest=$(mktemp)
+            docker buildx imagetools inspect --raw "$REPOSITORY:$VERSION" > "$manifest"
+            digest=$(sha256sum "$manifest" | cut -d' ' -f1)
+            DIGEST_URL="$REPOSITORY@sha256:$digest"
+            if verify_signature; then
+              exit 0
+            fi
+
+            # Recheck the immutable digest before signing. Flux diff checks only layer zero.
+            jq -e '(.layers | length) == 1' "$manifest"
+            flux diff artifact "oci://$DIGEST_URL" --path="$ARTIFACT_PATH"
+          fi
+
+          cosign sign --yes "$DIGEST_URL"
+          verify_signature
