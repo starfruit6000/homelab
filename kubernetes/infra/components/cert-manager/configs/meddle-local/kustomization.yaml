@@ -3,4 +3,3 @@ kind: Kustomization
 namespace: cert-manager
 resources:
   - ../base
-  - cloudflare-secret.enc.yaml

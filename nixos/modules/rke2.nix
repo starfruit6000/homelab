@@ -21,26 +21,6 @@ let
 
       kubectl create namespace flux-system --dry-run=client -o yaml | kubectl apply -f -
 
-      if [ ! -t 0 ]; then
-        secret_yaml="$(cat)"
-        if [ -n "$secret_yaml" ]; then
-          printf '%s\n' "$secret_yaml" | kubectl -n flux-system apply -f -
-          unset secret_yaml
-        fi
-      fi
-
-      if ! kubectl -n flux-system get secret flux-sops >/dev/null 2>&1; then
-        if [ ! -t 0 ]; then
-          echo "flux-system/flux-sops secret is missing; pipe decrypted flux-secret.yaml via stdin or run interactively." >&2
-          exit 1
-        fi
-        age_key="$(systemd-ask-password "Flux SOPS age private key")"
-        kubectl -n flux-system create secret generic flux-sops \
-          --from-literal="age.agekey=$age_key" \
-          --dry-run=client -o yaml | kubectl apply -f -
-        unset age_key
-      fi
-
       if ! kubectl -n flux-system get deployment flux-operator >/dev/null 2>&1; then
         helm upgrade --install flux-operator oci://ghcr.io/controlplaneio-fluxcd/charts/flux-operator \
           --namespace flux-system \

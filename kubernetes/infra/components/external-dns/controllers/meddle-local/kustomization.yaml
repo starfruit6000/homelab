@@ -3,4 +3,3 @@ kind: Kustomization
 namespace: external-dns
 resources:
 - ../base
-- external-dns-secret.enc.yaml

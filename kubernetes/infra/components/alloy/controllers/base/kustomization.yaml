@@ -4,4 +4,3 @@ resources:
 - release.yaml
 - repository.yaml
 - configmap.yaml
-- secret.enc.yaml
