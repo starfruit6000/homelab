@@ -32,13 +32,13 @@ spec:
                       key: RADARR__AUTH__APIKEY
                 - name: QBITTORRENT_USER
                   valueFrom:
-                    secretKeyRef:
-                      name: qbittorrent-secret
+                    configMapKeyRef:
+                      name: qbittorrent-config-tmpl
                       key: QBITTORRENT_USER
                 - name: QBITTORRENT_PASS
                   valueFrom:
                     secretKeyRef:
-                      name: qbittorrent-secret
+                      name: qbittorrent-generated-secret
                       key: QBITTORRENT_PASS
               volumeMounts:
                 - mountPath: /app/repos

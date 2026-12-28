@@ -3,6 +3,7 @@ kind: ConfigMap
 metadata:
   name: qbittorrent-config-tmpl
 data:
+  QBITTORRENT_USER: qbittorrent
   qBittorrent.conf.tmpl: |
     [Application]
     FileLogger\Age=1
@@ -73,8 +74,8 @@ data:
     WebUI\ClickjackingProtection=true
     WebUI\HostHeaderValidation=false
     WebUI\LocalHostAuth=false
-    WebUI\Username={{ getenv "QBITTORRENT_USER" }}
-    WebUI\Password_PBKDF2="@ByteArray({{ getenv "QBITTORRENT_PASS_HASH" }})"
+    WebUI\Username=__QBITTORRENT_USER__
+    WebUI\Password_PBKDF2="@ByteArray(__QBITTORRENT_PASS_HASH__)"
     WebUI\Port=8080
     WebUI\SecureCookie=false
     WebUI\ServerDomains=*

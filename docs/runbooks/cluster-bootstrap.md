@@ -59,7 +59,7 @@ sed -i "s|https://127.0.0.1:6443|https://${STANDBY_HOST}:${STANDBY_API_PORT}|" "
 |---|---|---|---|---|
 | `cert-manager` | `cloudflare-api-token-secret` | `api-token` | Primary and standby | Cloudflare API Token (`Zone:Zone:Read`, `Zone:DNS:Edit` on `parents-basement.win`), separate token per cluster |
 | `external-dns` | `cloudflare-api-key` | `apiKey` | Primary only | Cloudflare API Token (`Zone:Zone:Read`, `Zone:DNS:Edit` on `parents-basement.win`), separate from `cert-manager` |
-| `arr` | `qbittorrent-secret` | `WIREGUARD_PRIVATE_KEY`, `QBITTORRENT_USER`, `QBITTORRENT_PASS`, `QBITTORRENT_PASS_HASH` | Primary only | ProtonVPN WireGuard config (`PrivateKey`, port forwarding enabled); qBittorrent WebUI user, password, and PBKDF2-HMAC-SHA512 hash |
+| `arr` | `qbittorrent-secret` | `WIREGUARD_PRIVATE_KEY` | Primary only | ProtonVPN WireGuard config (`PrivateKey`, port forwarding enabled) |
 | `redmanager` | `redmanager-secret` | `WIREGUARD_PRIVATE_KEY`, `RED_API_KEY` | Primary only | ProtonVPN WireGuard config (`PrivateKey`, port forwarding enabled); `RED_API_KEY` |
 
 Provision `cert-manager` on primary and standby:
@@ -83,9 +83,6 @@ KUBECONFIG="$PRIMARY_KUBECONFIG" kubectl -n external-dns create secret generic c
 
 KUBECONFIG="$PRIMARY_KUBECONFIG" kubectl -n arr create secret generic qbittorrent-secret \
   --from-literal="WIREGUARD_PRIVATE_KEY=${QBITTORRENT_WG_PRIVATE_KEY}" \
-  --from-literal="QBITTORRENT_USER=${QBITTORRENT_USER}" \
-  --from-literal="QBITTORRENT_PASS=${QBITTORRENT_PASS}" \
-  --from-literal="QBITTORRENT_PASS_HASH=${QBITTORRENT_PASS_HASH}" \
   --dry-run=client -o yaml | KUBECONFIG="$PRIMARY_KUBECONFIG" kubectl apply -f -
 
 KUBECONFIG="$PRIMARY_KUBECONFIG" kubectl -n redmanager create secret generic redmanager-secret \
