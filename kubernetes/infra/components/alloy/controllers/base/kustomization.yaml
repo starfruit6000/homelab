@@ -4,3 +4,5 @@ resources:
 - release.yaml
 - repository.yaml
 - configmap.yaml
+- kube-state-metrics-repository.yaml
+- kube-state-metrics-release.yaml

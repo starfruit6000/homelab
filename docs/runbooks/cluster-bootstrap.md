@@ -51,6 +51,7 @@ sed -i "s|https://127.0.0.1:6443|https://${HOST}:${API_PORT}|" "$KUBECONFIG"
 | Namespace | Secret | Keys | Target | Source |
 |---|---|---|---|---|
 | `cert-manager` | `cloudflare-api-token-secret` | `api-token` | Primary and standby | Cloudflare API Token (`Zone:Zone:Read`, `Zone:DNS:Edit` on `parents-basement.win`), separate token per cluster |
+| `alloy` | `alloy` | `GRAFANA_CLOUD_TOKEN`, `GRAFANA_CLOUD_PROMETHEUS_URL`, `GRAFANA_CLOUD_PROMETHEUS_USER`, `GRAFANA_CLOUD_LOKI_URL`, `GRAFANA_CLOUD_LOKI_USER` | Primary and standby | Grafana Cloud Access Policy token (`metrics:write`, `logs:write`, separate token per cluster) and stack Prometheus/Loki endpoints and user IDs |
 | `external-dns` | `cloudflare-api-key` | `apiKey` | Primary only | Cloudflare API Token (`Zone:Zone:Read`, `Zone:DNS:Edit` on `parents-basement.win`), separate from `cert-manager` |
 | `arr` | `qbittorrent-secret` | `WIREGUARD_PRIVATE_KEY` | Primary only | ProtonVPN WireGuard config (`PrivateKey`, port forwarding enabled) |
 | `redmanager` | `redmanager-secret` | `WIREGUARD_PRIVATE_KEY`, `RED_API_KEY` | Primary only | ProtonVPN WireGuard config (`PrivateKey`, port forwarding enabled); `RED_API_KEY` |
@@ -60,6 +61,14 @@ Primary and standby:
 ```bash
 kubectl -n cert-manager create secret generic cloudflare-api-token-secret \
   --from-literal="api-token=${CERT_MANAGER_CLOUDFLARE_API_TOKEN}" \
+  --dry-run=client -o yaml | kubectl apply -f -
+
+kubectl -n alloy create secret generic alloy \
+  --from-literal="GRAFANA_CLOUD_TOKEN=${GRAFANA_CLOUD_TOKEN}" \
+  --from-literal="GRAFANA_CLOUD_PROMETHEUS_URL=${GRAFANA_CLOUD_PROMETHEUS_URL}" \
+  --from-literal="GRAFANA_CLOUD_PROMETHEUS_USER=${GRAFANA_CLOUD_PROMETHEUS_USER}" \
+  --from-literal="GRAFANA_CLOUD_LOKI_URL=${GRAFANA_CLOUD_LOKI_URL}" \
+  --from-literal="GRAFANA_CLOUD_LOKI_USER=${GRAFANA_CLOUD_LOKI_USER}" \
   --dry-run=client -o yaml | kubectl apply -f -
 ```
 

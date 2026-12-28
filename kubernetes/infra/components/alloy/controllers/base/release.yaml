@@ -16,8 +16,6 @@ spec:
       envFrom:
         - secretRef:
             name: alloy
-        - secretRef:
-            name: grafana-cloud-secrets
       configMap:
         create: false
         name: alloy
