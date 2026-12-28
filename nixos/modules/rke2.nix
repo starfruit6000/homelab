@@ -80,6 +80,8 @@ in
           namespace = "kube-system";
         };
         spec.valuesContent = builtins.toJSON {
+          # A second operator cannot bind the same host ports on a single node.
+          operator.replicas = 1;
           hubble = {
             enabled = true;
             relay.enabled = true;
