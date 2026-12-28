@@ -12,6 +12,7 @@ spec:
         kind: HelmRepository
         name: external-dns
   values:
+    policy: upsert-only
     txtOwnerId: ${CLUSTER_NAME}
     provider:
       name: cloudflare
