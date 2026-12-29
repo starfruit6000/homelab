@@ -28,45 +28,15 @@ spec:
           effect: NoSchedule
       securityContext:
         runAsNonRoot: true
-        # Use UID 65534 (nobody, present in /etc/passwd) so gcloud's Python getpwuid() works,
-        # while GID/fsGroup 2613 keeps /pumpkin/world group-writable by PumpkinMC.
         runAsUser: 65534
-        runAsGroup: 2613
-        fsGroup: 2613
+        runAsGroup: 65534
+        fsGroup: 65534
         fsGroupChangePolicy: OnRootMismatch
-      initContainers:
-        - name: clear-world
-          image: busybox:1.37
-          command:
-            - sh
-            - -ceu
-            - |
-              rm -rf /pumpkin/world /pumpkin/.import-tmp
-              mkdir -p /pumpkin/world /pumpkin/.import-tmp
-              chmod 2775 /pumpkin/world /pumpkin/.import-tmp
-          securityContext:
-            runAsUser: 2613
-            runAsGroup: 2613
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop:
-                - ALL
-          resources:
-            requests:
-              cpu: 50m
-              memory: 64Mi
-            limits:
-              cpu: 100m
-              memory: 64Mi
-          volumeMounts:
-            - name: data
-              mountPath: /pumpkin
       containers:
         - name: importer
           image: gcr.io/google.com/cloudsdktool/google-cloud-cli:slim@sha256:0e38c5b514e266f1852cbb4004cfbfe4a6661ceb618bb83d98d2859d062309f9
           env:
-            # Supports a GCS folder prefix (gs://bucket/world) or an archive (.tar.gz/.tgz/.zip).
+            # GCS folder prefix containing level.dat (e.g. gs://bucket/world).
             - name: WORLD_GCS_URI
               value: "gs://YOUR_WORLD_BUCKET/YOUR_WORLD_PATH"
             - name: HOME
@@ -79,44 +49,11 @@ spec:
             - bash
             - -ceu
             - |
-              mkdir -p /pumpkin/world /pumpkin/.import-tmp/extracted /tmp/gcloud
-              trap 'rm -rf /pumpkin/.import-tmp/extracted /pumpkin/.import-tmp/world.*' EXIT
-              case "$WORLD_GCS_URI" in
-                *.tar.gz|*.tgz)
-                  gcloud storage cp "$WORLD_GCS_URI" /pumpkin/.import-tmp/world.tar.gz
-                  tar -xzf /pumpkin/.import-tmp/world.tar.gz -C /pumpkin/.import-tmp/extracted
-                  ;;
-                *.zip)
-                  gcloud storage cp "$WORLD_GCS_URI" /pumpkin/.import-tmp/world.zip
-                  python3 -m zipfile -e /pumpkin/.import-tmp/world.zip /pumpkin/.import-tmp/extracted
-                  ;;
-                *)
-                  gcloud storage rsync --recursive "$WORLD_GCS_URI" /pumpkin/.import-tmp/extracted
-                  ;;
-              esac
-
-              # Locate level.dat (handles root-level world, nested world/, or PaperMC split worlds).
-              if [ -f /pumpkin/.import-tmp/extracted/level.dat ]; then
-                cp -r /pumpkin/.import-tmp/extracted/. /pumpkin/world/
-              elif [ -f /pumpkin/.import-tmp/extracted/world/level.dat ]; then
-                cp -r /pumpkin/.import-tmp/extracted/world/. /pumpkin/world/
-                [ -d /pumpkin/.import-tmp/extracted/world_nether/DIM-1 ] && cp -r /pumpkin/.import-tmp/extracted/world_nether/DIM-1 /pumpkin/world/
-                [ -d /pumpkin/.import-tmp/extracted/world_the_end/DIM1 ] && cp -r /pumpkin/.import-tmp/extracted/world_the_end/DIM1 /pumpkin/world/
-              else
-                level_dat="$(find /pumpkin/.import-tmp/extracted -maxdepth 3 -name level.dat | head -n 1)"
-                if [ -z "$level_dat" ]; then
-                  echo "ERROR: level.dat not found in imported archive:" >&2
-                  find /pumpkin/.import-tmp/extracted -maxdepth 3 >&2
-                  exit 1
-                fi
-                world_dir="$(dirname "$level_dat")"
-                parent_dir="$(dirname "$world_dir")"
-                cp -r "$world_dir"/. /pumpkin/world/
-                [ -d "$parent_dir/world_nether/DIM-1" ] && cp -r "$parent_dir/world_nether/DIM-1" /pumpkin/world/
-                [ -d "$parent_dir/world_the_end/DIM1" ] && cp -r "$parent_dir/world_the_end/DIM1" /pumpkin/world/
-              fi
+              mkdir -p /pumpkin/world /tmp/gcloud
+              find /pumpkin/world -mindepth 1 -delete
+              gcloud storage rsync --recursive "$WORLD_GCS_URI" /pumpkin/world
+              test -f /pumpkin/world/level.dat
               rm -f /pumpkin/world/session.lock
-              chmod -R g+rwX /pumpkin/world
               ls -la /pumpkin/world
           securityContext:
             allowPrivilegeEscalation: false

@@ -26,9 +26,9 @@ spec:
           effect: NoSchedule
       securityContext:
         runAsNonRoot: true
-        runAsUser: 2613
-        runAsGroup: 2613
-        fsGroup: 2613
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
         fsGroupChangePolicy: OnRootMismatch
       initContainers:
         - name: seed-config
@@ -39,14 +39,6 @@ spec:
             - |
               if [ ! -f /pumpkin/pumpkin.toml ]; then
                 cp /config/pumpkin.toml /pumpkin/pumpkin.toml
-              fi
-              # One-shot ownership normalization after world-import (runs as UID 65534:2613)
-              # so PumpkinMC (UID 2613) can save level.dat without EPERM.
-              if [ -f /pumpkin/world/level.dat ] && [ "$(stat -c %u /pumpkin/world/level.dat)" != "2613" ]; then
-                rm -rf /pumpkin/world.chown
-                cp -r /pumpkin/world /pumpkin/world.chown
-                rm -rf /pumpkin/world
-                mv /pumpkin/world.chown /pumpkin/world
               fi
           securityContext:
             allowPrivilegeEscalation: false
