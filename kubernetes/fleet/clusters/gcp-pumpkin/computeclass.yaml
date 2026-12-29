@@ -6,5 +6,5 @@ spec:
   autopilot:
     enabled: true
   priorities:
-    - machineFamily: n4a
     - machineFamily: c4a
+    - machineFamily: n4a

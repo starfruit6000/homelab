@@ -34,6 +34,34 @@ spec:
         runAsGroup: 2613
         fsGroup: 2613
         fsGroupChangePolicy: OnRootMismatch
+      initContainers:
+        - name: clear-world
+          image: busybox:1.37
+          command:
+            - sh
+            - -ceu
+            - |
+              rm -rf /pumpkin/world /pumpkin/.import-tmp
+              mkdir -p /pumpkin/world /pumpkin/.import-tmp
+              chmod 2775 /pumpkin/world /pumpkin/.import-tmp
+          securityContext:
+            runAsUser: 2613
+            runAsGroup: 2613
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          volumeMounts:
+            - name: data
+              mountPath: /pumpkin
       containers:
         - name: importer
           image: gcr.io/google.com/cloudsdktool/google-cloud-cli:slim@sha256:0e38c5b514e266f1852cbb4004cfbfe4a6661ceb618bb83d98d2859d062309f9
@@ -51,9 +79,8 @@ spec:
             - bash
             - -ceu
             - |
-              rm -rf /pumpkin/world /pumpkin/.import-tmp
               mkdir -p /pumpkin/world /pumpkin/.import-tmp/extracted /tmp/gcloud
-              trap 'rm -rf /pumpkin/.import-tmp' EXIT
+              trap 'rm -rf /pumpkin/.import-tmp/extracted /pumpkin/.import-tmp/world.*' EXIT
               case "$WORLD_GCS_URI" in
                 *.tar.gz|*.tgz)
                   gcloud storage cp "$WORLD_GCS_URI" /pumpkin/.import-tmp/world.tar.gz
