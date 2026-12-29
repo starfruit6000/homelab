@@ -97,11 +97,11 @@ spec:
 
               # Locate level.dat (handles root-level world, nested world/, or PaperMC split worlds).
               if [ -f /pumpkin/.import-tmp/extracted/level.dat ]; then
-                cp -a /pumpkin/.import-tmp/extracted/. /pumpkin/world/
+                cp -r /pumpkin/.import-tmp/extracted/. /pumpkin/world/
               elif [ -f /pumpkin/.import-tmp/extracted/world/level.dat ]; then
-                cp -a /pumpkin/.import-tmp/extracted/world/. /pumpkin/world/
-                [ -d /pumpkin/.import-tmp/extracted/world_nether/DIM-1 ] && cp -a /pumpkin/.import-tmp/extracted/world_nether/DIM-1 /pumpkin/world/
-                [ -d /pumpkin/.import-tmp/extracted/world_the_end/DIM1 ] && cp -a /pumpkin/.import-tmp/extracted/world_the_end/DIM1 /pumpkin/world/
+                cp -r /pumpkin/.import-tmp/extracted/world/. /pumpkin/world/
+                [ -d /pumpkin/.import-tmp/extracted/world_nether/DIM-1 ] && cp -r /pumpkin/.import-tmp/extracted/world_nether/DIM-1 /pumpkin/world/
+                [ -d /pumpkin/.import-tmp/extracted/world_the_end/DIM1 ] && cp -r /pumpkin/.import-tmp/extracted/world_the_end/DIM1 /pumpkin/world/
               else
                 level_dat="$(find /pumpkin/.import-tmp/extracted -maxdepth 3 -name level.dat | head -n 1)"
                 if [ -z "$level_dat" ]; then
@@ -111,9 +111,9 @@ spec:
                 fi
                 world_dir="$(dirname "$level_dat")"
                 parent_dir="$(dirname "$world_dir")"
-                cp -a "$world_dir"/. /pumpkin/world/
-                [ -d "$parent_dir/world_nether/DIM-1" ] && cp -a "$parent_dir/world_nether/DIM-1" /pumpkin/world/
-                [ -d "$parent_dir/world_the_end/DIM1" ] && cp -a "$parent_dir/world_the_end/DIM1" /pumpkin/world/
+                cp -r "$world_dir"/. /pumpkin/world/
+                [ -d "$parent_dir/world_nether/DIM-1" ] && cp -r "$parent_dir/world_nether/DIM-1" /pumpkin/world/
+                [ -d "$parent_dir/world_the_end/DIM1" ] && cp -r "$parent_dir/world_the_end/DIM1" /pumpkin/world/
               fi
               rm -f /pumpkin/world/session.lock
               chmod -R g+rwX /pumpkin/world
