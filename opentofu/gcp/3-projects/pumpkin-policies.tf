@@ -2,22 +2,6 @@
 # the pumpkin project. Org-wide defaults in 2-org remain unchanged for all other
 # projects.
 
-# Allow external protocol forwarding in pumpkin so GKE can provision the
-# temporary external TCP LoadBalancer Service for the Minecraft server (#150).
-resource "google_org_policy_policy" "pumpkin_protocol_forwarding" {
-  name   = "projects/${module.projects["pumpkin"].project_id}/policies/compute.managed.restrictProtocolForwardingCreationForTypes"
-  parent = "projects/${module.projects["pumpkin"].project_id}"
-
-  spec {
-    rules {
-      enforce = "TRUE"
-      parameters = jsonencode({
-        allowedSchemes = ["INTERNAL", "EXTERNAL"]
-      })
-    }
-  }
-}
-
 # Compensating custom constraint: every Cloud Storage bucket in pumpkin other
 # than the dedicated static web bucket must explicitly enforce Public Access
 # Prevention. In storage.googleapis.com/Bucket custom constraints, resource.name
