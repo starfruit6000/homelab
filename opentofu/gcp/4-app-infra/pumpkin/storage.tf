@@ -13,4 +13,8 @@ resource "google_storage_bucket_iam_member" "world_importer" {
   member = "principal://iam.googleapis.com/projects/${local.project.project_number}/locations/global/workloadIdentityPools/${local.project.project_id}.svc.id.goog/subject/ns/gcp-pumpkin/sa/world-importer"
 
   depends_on = [google_container_cluster.gcp_pumpkin]
+
+  lifecycle {
+    replace_triggered_by = [google_storage_bucket.world_imports]
+  }
 }
