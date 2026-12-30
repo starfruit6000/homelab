@@ -64,6 +64,10 @@ steps:
 
         gcloud storage cp /workspace/tfplan "gs://${_PLAN_BUCKET}/$${plan_prefix}/tfplan"
         gcloud storage cp /workspace/plan.txt "gs://${_PLAN_BUCKET}/$${plan_prefix}/plan.txt"
+        if [ -d "${_WORKDIR}/.tmp" ]; then
+          tar -cf /workspace/tmp-artifacts.tar -C "${_WORKDIR}" .tmp
+          gcloud storage cp /workspace/tmp-artifacts.tar "gs://${_PLAN_BUCKET}/$${plan_prefix}/tmp-artifacts.tar"
+        fi
 
         echo "Queueing approval-gated trigger ${_APPLY_TRIGGER} for commit ${COMMIT_SHA} (SHA256: $${plan_sha256})..."
         gcloud builds triggers run "${_APPLY_TRIGGER}" \

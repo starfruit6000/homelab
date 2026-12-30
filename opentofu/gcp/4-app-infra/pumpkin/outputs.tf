@@ -17,3 +17,11 @@ output "gke_node_sa_email" {
 output "world_imports_bucket" {
   value = google_storage_bucket.world_imports.name
 }
+
+output "dns_sync_function_url" {
+  value = google_cloudfunctions2_function.dns_sync.url
+}
+
+output "cloudflare_token_secret_id" {
+  value = google_secret_manager_secret.cloudflare_api_token.id
+}
