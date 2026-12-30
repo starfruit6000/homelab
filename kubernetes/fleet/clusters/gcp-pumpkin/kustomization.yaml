@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - computeclass.yaml
+  - storageclass.yaml
   - pvc.yaml
   - configmap.yaml
   - pumpkin-sa.yaml
