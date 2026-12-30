@@ -1,10 +1,20 @@
 resource "google_storage_bucket" "function_source" {
-  name                        = "${local.project.project_id}-function-source"
+  name                        = "gcf-v2-sources-${local.project.project_number}-${local.default_region}"
   location                    = local.default_region
   storage_class               = "STANDARD"
   public_access_prevention    = "enforced"
   uniform_bucket_level_access = true
-  force_destroy               = false
+  force_destroy               = true
+}
+
+resource "google_storage_bucket_iam_member" "gcf_sources_agent" {
+  bucket = google_storage_bucket.function_source.name
+  role   = "roles/storage.objectAdmin"
+  member = "serviceAccount:service-${local.project.project_number}@gcf-admin-robot.iam.gserviceaccount.com"
+
+  lifecycle {
+    replace_triggered_by = [google_storage_bucket.function_source]
+  }
 }
 
 data "archive_file" "dns_sync" {
@@ -112,6 +122,7 @@ resource "google_cloudfunctions2_function" "dns_sync" {
   depends_on = [
     google_project_iam_member.dns_sync_roles,
     google_secret_manager_secret_iam_member.dns_sync_cloudflare_token,
+    google_storage_bucket_iam_member.gcf_sources_agent,
   ]
 }
 
