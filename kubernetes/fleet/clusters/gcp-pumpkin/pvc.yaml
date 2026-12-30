@@ -6,7 +6,7 @@ metadata:
 spec:
   accessModes:
     - ReadWriteOnce
-  storageClassName: dynamic-rwo
+  storageClassName: hyperdisk-balanced-ha
   resources:
     requests:
-      storage: 20Gi
+      storage: 4Gi
