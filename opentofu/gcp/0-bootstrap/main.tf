@@ -127,12 +127,7 @@ resource "google_storage_bucket" "homelab_tfstate" {
 }
 
 resource "google_storage_bucket_iam_member" "homelab_tfstate_org_admins" {
-  for_each = toset([
-    "roles/storage.objectAdmin",
-    "roles/storage.legacyBucketReader",
-  ])
-
   bucket = google_storage_bucket.homelab_tfstate.name
-  role   = each.value
+  role   = "roles/storage.objectUser"
   member = "group:${var.group_org_admins}"
 }
