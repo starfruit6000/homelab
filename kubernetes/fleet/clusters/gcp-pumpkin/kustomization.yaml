@@ -14,3 +14,4 @@ resources:
   - autoscalingmetric.yaml
   - hpa.yaml
   - start-rbac.yaml
+  - dns-sync-rbac.yaml
