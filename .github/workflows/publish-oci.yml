@@ -65,7 +65,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Install flux
-        uses: controlplaneio-fluxcd/distribution/actions/setup@17b64191bd463da79409b46a62e471a6c7912165 # main
+        uses: controlplaneio-fluxcd/distribution/actions/setup@ec3ac6a8e8eb297d62a4e1ee17422173f7b7c8f0 # main
       - name: Install cosign
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - name: Login to GitHub Container Registry
@@ -95,7 +95,7 @@ jobs:
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
       - name: Push artifact
         id: push
-        uses: controlplaneio-fluxcd/distribution/actions/push@17b64191bd463da79409b46a62e471a6c7912165 # main
+        uses: controlplaneio-fluxcd/distribution/actions/push@ec3ac6a8e8eb297d62a4e1ee17422173f7b7c8f0 # main
         with:
           repository: ${{ steps.prep.outputs.repository }}
           path: ${{ matrix.path }}
