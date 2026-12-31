@@ -15,6 +15,7 @@ main:
           - status_code: ${default(map.get(log_entry, ["protoPayload", "status", "code"]), 0)}
           - event_time: ${default(map.get(log_entry, "timestamp"), "")}
           - ipv4: ""
+          - empty_map: {}
           - record_url: ${"https://api.cloudflare.com/client/v4/zones/" + sys.get_env("CLOUDFLARE_ZONE_ID") + "/dns_records/" + sys.get_env("CLOUDFLARE_RECORD_ID")}
     - validate:
         switch:
@@ -29,21 +30,21 @@ main:
     - find_ip:
         for:
           value: scope
-          in: ${keys(default(map.get(instances_resp, "items"), {}))}
-        steps:
-          - loop_instances:
-              for:
-                value: inst
-                in: ${default(map.get(instances_resp.items[scope], "instances"), [])}
-              steps:
-                - check_ip:
-                    switch:
-                      - condition: ${ipv4 == "" and len(default(map.get(inst, "networkInterfaces"), [])) > 0 and len(default(map.get(inst.networkInterfaces[0], "accessConfigs"), [])) > 0}
-                        next: set_ip
-                    next: continue
-                - set_ip:
-                    assign:
-                      - ipv4: ${default(map.get(inst.networkInterfaces[0].accessConfigs[0], "natIP"), "")}
+          in: ${keys(default(map.get(instances_resp, "items"), empty_map))}
+          steps:
+            - loop_instances:
+                for:
+                  value: inst
+                  in: ${default(map.get(instances_resp.items[scope], "instances"), [])}
+                  steps:
+                    - check_ip:
+                        switch:
+                          - condition: ${ipv4 == "" and len(default(map.get(inst, "networkInterfaces"), [])) > 0 and len(default(map.get(inst.networkInterfaces[0], "accessConfigs"), [])) > 0}
+                            next: set_ip
+                        next: continue
+                    - set_ip:
+                        assign:
+                          - ipv4: ${default(map.get(inst.networkInterfaces[0].accessConfigs[0], "natIP"), "")}
     - require_ip:
         switch:
           - condition: ${not text.match_regex(ipv4, "^[0-9]+(\\.[0-9]+){3}$")}
@@ -78,7 +79,8 @@ main:
           as: e
           steps:
             - allow_first_sync:
-                next: patch_record
+                assign:
+                  - _ignored: ${e}
     - patch_record:
         call: http.patch
         args:
