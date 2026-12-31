@@ -1,5 +1,8 @@
 terraform {
-  backend "http" {}
+  backend "gcs" {
+    bucket = "cft-seed-8bf8-homelab-tfstate"
+    prefix = "grafana-cloud"
+  }
   encryption {
     key_provider "external" "keyring" {
       command = [

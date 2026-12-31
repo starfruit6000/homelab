@@ -11,10 +11,11 @@ secret-tool store \
 
 GNOME login keyring must be unlocked when running OpenTofu.
 
-The HTTP backend is declared in `providers.tf`; `glab opentofu init` supplies the GitLab project, state name, and authentication:
+The GCS backend (`cft-seed-8bf8-homelab-tfstate`, prefix `grafana-cloud`) is declared in `providers.tf`. Authenticate with GCP ADC before running OpenTofu:
 
 ```sh
-glab opentofu init grafana-cloud -- -reconfigure
+gcloud auth application-default login
+tofu init
 tofu plan
 tofu apply
 ```

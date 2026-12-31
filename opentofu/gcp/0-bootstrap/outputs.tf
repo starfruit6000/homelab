@@ -33,3 +33,7 @@ output "default_region" {
 output "state_bucket_lister_role" {
   value = google_project_iam_custom_role.storage_objects_lister.name
 }
+
+output "homelab_state_bucket" {
+  value = google_storage_bucket.homelab_tfstate.name
+}
