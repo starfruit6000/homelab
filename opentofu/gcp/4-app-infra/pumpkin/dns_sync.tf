@@ -17,7 +17,7 @@ resource "google_service_account" "dns_sync" {
 
 resource "google_project_iam_member" "dns_sync_roles" {
   for_each = toset([
-    "roles/compute.viewer",
+    "roles/container.clusterViewer",
     "roles/eventarc.eventReceiver",
     "roles/logging.logWriter",
     "roles/workflows.invoker",
@@ -26,6 +26,12 @@ resource "google_project_iam_member" "dns_sync_roles" {
   project = local.project.project_id
   role    = each.value
   member  = "serviceAccount:${google_service_account.dns_sync.email}"
+}
+
+resource "google_service_account_iam_member" "dns_sync_token_creator" {
+  service_account_id = google_service_account.dns_sync.name
+  role               = "roles/iam.serviceAccountTokenCreator"
+  member             = "serviceAccount:${google_service_account.dns_sync.email}"
 }
 
 resource "google_secret_manager_secret_iam_member" "dns_sync_cloudflare_token" {
@@ -45,12 +51,15 @@ resource "google_workflows_workflow" "dns_sync" {
     CLOUDFLARE_ZONE_ID         = "ad97faa5ff7000da7368978b11d6f6b8"
     CLOUDFLARE_RECORD_ID       = "18d68c6ab2106f723e5693d41485f45d"
     CLOUDFLARE_TOKEN_SECRET_ID = google_secret_manager_secret.cloudflare_api_token.secret_id
+    CLUSTER_DNS_ENDPOINT       = google_container_cluster.gcp_pumpkin.control_plane_endpoints_config[0].dns_endpoint_config[0].endpoint
+    WORKFLOW_SA_EMAIL          = google_service_account.dns_sync.email
   }
 
   source_contents = file("${path.module}/dns_sync.yaml")
 
   depends_on = [
     google_project_iam_member.dns_sync_roles,
+    google_service_account_iam_member.dns_sync_token_creator,
     google_secret_manager_secret_iam_member.dns_sync_cloudflare_token,
   ]
 }
