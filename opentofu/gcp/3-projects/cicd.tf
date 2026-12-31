@@ -8,6 +8,21 @@ resource "google_project_service_identity" "cloudbuild" {
   depends_on = [module.projects]
 }
 
+resource "google_project_service_identity" "pumpkin_eventarc" {
+  provider = google-beta
+
+  project = module.projects["pumpkin"].project_id
+  service = "eventarc.googleapis.com"
+
+  depends_on = [module.projects]
+}
+
+resource "google_project_iam_member" "pumpkin_eventarc_service_agent" {
+  project = module.projects["pumpkin"].project_id
+  role    = "roles/eventarc.serviceAgent"
+  member  = "serviceAccount:${google_project_service_identity.pumpkin_eventarc.email}"
+}
+
 module "github" {
   source   = "terraform-google-modules/bootstrap/google//modules/cloudbuild_repo_connection"
   version  = "~> 13.1"
