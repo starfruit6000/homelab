@@ -1,0 +1,40 @@
+main:
+  steps:
+    - init:
+        assign:
+          - scale_url: ${"https://" + sys.get_env("CLUSTER_DNS_ENDPOINT") + "/apis/apps/v1/namespaces/gcp-pumpkin/statefulsets/pumpkin/scale"}
+    - get_token:
+        call: http.post
+        args:
+          url: ${"https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/" + sys.get_env("WORKFLOW_SA_EMAIL") + ":generateAccessToken"}
+          auth:
+            type: OAuth2
+          body:
+            scope:
+              - "https://www.googleapis.com/auth/cloud-platform"
+            lifetime: "60s"
+        result: token_resp
+    - get_scale:
+        call: http.get
+        args:
+          url: ${scale_url}
+          headers:
+            Authorization: ${"Bearer " + token_resp.body.accessToken}
+        result: current
+    - check_running:
+        switch:
+          - condition: ${default(map.get(current.body.spec, "replicas"), 0) >= 1}
+            return: "already running"
+    - scale_up:
+        call: http.patch
+        args:
+          url: ${scale_url}
+          headers:
+            Authorization: ${"Bearer " + token_resp.body.accessToken}
+            Content-Type: "application/merge-patch+json"
+          body:
+            spec:
+              replicas: 1
+        result: patched
+    - done:
+        return: "started"

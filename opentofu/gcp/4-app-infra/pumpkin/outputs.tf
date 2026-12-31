@@ -25,3 +25,11 @@ output "dns_sync_function_url" {
 output "cloudflare_token_secret_id" {
   value = google_secret_manager_secret.cloudflare_api_token.id
 }
+
+output "pumpkin_start_workflow_id" {
+  value = google_workflows_workflow.pumpkin_start.id
+}
+
+output "pumpkin_start_sa_email" {
+  value = google_service_account.pumpkin_start.email
+}

@@ -58,6 +58,8 @@ locals {
         "secretmanager.googleapis.com",
         "storage.googleapis.com",
         "sts.googleapis.com",
+        "workflowexecutions.googleapis.com",
+        "workflows.googleapis.com",
       ]
       deployer_roles = [
         "roles/artifactregistry.admin",
@@ -74,6 +76,7 @@ locals {
         "roles/run.admin",
         "roles/secretmanager.admin",
         "roles/storage.admin",
+        "roles/workflows.admin",
       ]
     }
   }

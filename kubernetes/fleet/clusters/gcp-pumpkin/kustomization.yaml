@@ -13,3 +13,4 @@ resources:
   - podmonitoring.yaml
   - autoscalingmetric.yaml
   - hpa.yaml
+  - start-rbac.yaml
