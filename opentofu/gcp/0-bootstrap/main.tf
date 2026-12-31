@@ -110,3 +110,29 @@ resource "google_secret_manager_secret" "cloudbuild_github" {
 
   depends_on = [module.bootstrap]
 }
+
+resource "google_storage_bucket" "homelab_tfstate" {
+  name                        = "${module.bootstrap.seed_project_id}-homelab-tfstate"
+  project                     = module.bootstrap.seed_project_id
+  location                    = var.default_region
+  uniform_bucket_level_access = true
+  public_access_prevention    = "enforced"
+  force_destroy               = false
+
+  versioning {
+    enabled = true
+  }
+
+  depends_on = [google_project_iam_member.terraform_sa_seed_cicd]
+}
+
+resource "google_storage_bucket_iam_member" "homelab_tfstate_org_admins" {
+  for_each = toset([
+    "roles/storage.objectAdmin",
+    "roles/storage.legacyBucketReader",
+  ])
+
+  bucket = google_storage_bucket.homelab_tfstate.name
+  role   = each.value
+  member = "group:${var.group_org_admins}"
+}

@@ -1,5 +1,8 @@
 terraform {
-  backend "http" {}
+  backend "gcs" {
+    bucket = "cft-seed-8bf8-homelab-tfstate"
+    prefix = "keycloak"
+  }
   encryption {
     key_provider "pbkdf2" "this" {
       passphrase = var.state_passphrase
