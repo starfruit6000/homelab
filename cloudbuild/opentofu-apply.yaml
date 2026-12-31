@@ -24,12 +24,6 @@ steps:
         echo "${_PLAN_SHA256}  /workspace/tfplan" | sha256sum -c -
         echo "Verified immutable plan SHA256: ${_PLAN_SHA256}"
 
-        plan_objects="$$(gcloud storage ls "gs://${_PLAN_BUCKET}/${_PLAN_PREFIX}/")"
-        if printf '%s\n' "$${plan_objects}" | grep -q '/tmp-artifacts\.tar$$'; then
-          gcloud storage cp "gs://${_PLAN_BUCKET}/${_PLAN_PREFIX}/tmp-artifacts.tar" /workspace/tmp-artifacts.tar
-          tar -xf /workspace/tmp-artifacts.tar -C "${_WORKDIR}"
-        fi
-
   - id: tofu-apply
     name: ghcr.io/opentofu/opentofu:1.13.13@sha256:d81dd6c4c57a513130c322e491ee88aa0524ff210e84a0b2f117f36f789bcf5a
     entrypoint: sh

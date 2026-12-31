@@ -71,6 +71,7 @@ locals {
         "roles/eventarc.admin",
         "roles/iam.serviceAccountAdmin",
         "roles/iam.serviceAccountUser",
+        "roles/logging.configWriter",
         "roles/pubsub.admin",
         "roles/resourcemanager.projectIamAdmin",
         "roles/run.admin",

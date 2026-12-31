@@ -1,35 +1,3 @@
-resource "google_storage_bucket" "function_source" {
-  name                        = "gcf-v2-sources-${local.project.project_number}-${local.default_region}"
-  location                    = local.default_region
-  storage_class               = "STANDARD"
-  public_access_prevention    = "enforced"
-  uniform_bucket_level_access = true
-  force_destroy               = true
-}
-
-resource "google_storage_bucket_iam_member" "gcf_sources_agent" {
-  bucket = google_storage_bucket.function_source.name
-  role   = "roles/storage.objectAdmin"
-  member = "serviceAccount:service-${local.project.project_number}@gcf-admin-robot.iam.gserviceaccount.com"
-
-  lifecycle {
-    replace_triggered_by = [google_storage_bucket.function_source]
-  }
-}
-
-data "archive_file" "dns_sync" {
-  type        = "zip"
-  source_dir  = "${path.module}/functions/dns-sync"
-  output_path = "${path.module}/.tmp/dns-sync.zip"
-  excludes    = ["*_test.go"]
-}
-
-resource "google_storage_bucket_object" "dns_sync_source" {
-  bucket = google_storage_bucket.function_source.name
-  name   = "dns-sync-${data.archive_file.dns_sync.output_md5}.zip"
-  source = data.archive_file.dns_sync.output_path
-}
-
 resource "google_secret_manager_secret" "cloudflare_api_token" {
   secret_id = "cloudflare-api-token"
 
@@ -44,13 +12,15 @@ resource "google_secret_manager_secret" "cloudflare_api_token" {
 
 resource "google_service_account" "dns_sync" {
   account_id   = "pumpkin-dns-sync"
-  display_name = "Pumpkin DNS Sync Cloud Run function"
+  display_name = "Pumpkin DNS Sync Workflow and Eventarc trigger"
 }
 
 resource "google_project_iam_member" "dns_sync_roles" {
   for_each = toset([
     "roles/compute.viewer",
     "roles/eventarc.eventReceiver",
+    "roles/logging.logWriter",
+    "roles/workflows.invoker",
   ])
 
   project = local.project.project_id
@@ -64,71 +34,68 @@ resource "google_secret_manager_secret_iam_member" "dns_sync_cloudflare_token" {
   member    = "serviceAccount:${google_service_account.dns_sync.email}"
 }
 
-resource "google_cloudfunctions2_function" "dns_sync" {
-  name     = "pumpkin-dns-sync"
-  location = local.default_region
+resource "google_workflows_workflow" "dns_sync" {
+  name                = "pumpkin-dns-sync"
+  region              = local.default_region
+  service_account     = google_service_account.dns_sync.id
+  deletion_protection = false
+  call_log_level      = "LOG_ERRORS_ONLY"
 
-  build_config {
-    runtime         = "go${replace(regex("(?m)^go\\s+(\\d+\\.\\d+)", file("${path.module}/functions/dns-sync/go.mod"))[0], ".", "")}"
-    entry_point     = "SyncDNS"
-    service_account = "projects/${local.project.project_id}/serviceAccounts/${local.project.service_account_email}"
-
-    source {
-      storage_source {
-        bucket = google_storage_bucket.function_source.name
-        object = google_storage_bucket_object.dns_sync_source.name
-      }
-    }
+  user_env_vars = {
+    CLOUDFLARE_ZONE_ID         = "ad97faa5ff7000da7368978b11d6f6b8"
+    CLOUDFLARE_RECORD_ID       = "18d68c6ab2106f723e5693d41485f45d"
+    CLOUDFLARE_TOKEN_SECRET_ID = google_secret_manager_secret.cloudflare_api_token.secret_id
   }
 
-  service_config {
-    ingress_settings      = "ALLOW_INTERNAL_ONLY"
-    min_instance_count    = 0
-    max_instance_count    = 1
-    available_memory      = "256M"
-    timeout_seconds       = 60
-    service_account_email = google_service_account.dns_sync.email
-
-    environment_variables = {
-      GCP_PROJECT_ID          = local.project.project_id
-      CLOUDFLARE_ZONE_ID      = "ad97faa5ff7000da7368978b11d6f6b8"
-      CLOUDFLARE_RECORD_ID    = "18d68c6ab2106f723e5693d41485f45d"
-      CLOUDFLARE_TOKEN_SECRET = "${google_secret_manager_secret.cloudflare_api_token.id}/versions/latest"
-    }
-  }
-
-  event_trigger {
-    trigger_region        = local.default_region
-    event_type            = "google.cloud.audit.log.v1.written"
-    retry_policy          = "RETRY_POLICY_RETRY"
-    service_account_email = google_service_account.dns_sync.email
-
-    event_filters {
-      attribute = "serviceName"
-      value     = "k8s.io"
-    }
-
-    event_filters {
-      attribute = "methodName"
-      value     = "io.k8s.core.v1.pods.binding.create"
-    }
-
-    event_filters {
-      attribute = "resourceName"
-      value     = "core/v1/namespaces/gcp-pumpkin/pods/pumpkin-0/binding"
-    }
-  }
+  source_contents = file("${path.module}/dns_sync.yaml")
 
   depends_on = [
     google_project_iam_member.dns_sync_roles,
     google_secret_manager_secret_iam_member.dns_sync_cloudflare_token,
-    google_storage_bucket_iam_member.gcf_sources_agent,
   ]
 }
 
-resource "google_cloud_run_v2_service_iam_member" "dns_sync_invoker" {
-  location = local.default_region
-  name     = google_cloudfunctions2_function.dns_sync.name
-  role     = "roles/run.invoker"
-  member   = "serviceAccount:${google_service_account.dns_sync.email}"
+resource "google_pubsub_topic" "pumpkin_pod_binding" {
+  name = "pumpkin-pod-binding"
+}
+
+resource "google_logging_project_sink" "pumpkin_pod_binding" {
+  name                   = "pumpkin-pod-binding"
+  destination            = "pubsub.googleapis.com/${google_pubsub_topic.pumpkin_pod_binding.id}"
+  unique_writer_identity = true
+  filter                 = <<-EOT
+    logName="projects/${local.project.project_id}/logs/cloudaudit.googleapis.com%2Factivity"
+    AND protoPayload.serviceName="k8s.io"
+    AND protoPayload.methodName="io.k8s.core.v1.pods.binding.create"
+    AND protoPayload.resourceName="core/v1/namespaces/gcp-pumpkin/pods/pumpkin-0/binding"
+  EOT
+}
+
+resource "google_pubsub_topic_iam_member" "pumpkin_pod_binding_sink_publisher" {
+  topic  = google_pubsub_topic.pumpkin_pod_binding.name
+  role   = "roles/pubsub.publisher"
+  member = google_logging_project_sink.pumpkin_pod_binding.writer_identity
+}
+
+resource "google_eventarc_trigger" "pumpkin_dns_sync" {
+  name            = "pumpkin-dns-sync"
+  location        = local.default_region
+  service_account = google_service_account.dns_sync.email
+
+  matching_criteria {
+    attribute = "type"
+    value     = "google.cloud.pubsub.topic.v1.messagePublished"
+  }
+
+  transport {
+    pubsub {
+      topic = google_pubsub_topic.pumpkin_pod_binding.id
+    }
+  }
+
+  destination {
+    workflow = google_workflows_workflow.dns_sync.id
+  }
+
+  depends_on = [google_project_iam_member.dns_sync_roles]
 }

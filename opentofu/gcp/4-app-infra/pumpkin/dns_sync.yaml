@@ -1,0 +1,92 @@
+main:
+  params: [event]
+  steps:
+    - parse:
+        assign:
+          - encoded: ${default(map.get(event, ["data", "message", "data"]), "")}
+    - check_payload:
+        switch:
+          - condition: ${encoded == ""}
+            return: "ignored"
+    - decode:
+        assign:
+          - log_entry: ${json.decode(base64.decode(encoded))}
+          - node: ${default(map.get(log_entry, ["protoPayload", "request", "target", "name"]), "")}
+          - status_code: ${default(map.get(log_entry, ["protoPayload", "status", "code"]), 0)}
+          - event_time: ${default(map.get(log_entry, "timestamp"), "")}
+          - ipv4: ""
+          - record_url: ${"https://api.cloudflare.com/client/v4/zones/" + sys.get_env("CLOUDFLARE_ZONE_ID") + "/dns_records/" + sys.get_env("CLOUDFLARE_RECORD_ID")}
+    - validate:
+        switch:
+          - condition: ${status_code != 0 or event_time == "" or not text.match_regex(node, "^[a-z0-9-]+$")}
+            return: "ignored"
+    - list_instances:
+        call: googleapis.compute.v1.instances.aggregatedList
+        args:
+          project: ${sys.get_env("GOOGLE_CLOUD_PROJECT_ID")}
+          filter: ${"name = \"" + node + "\""}
+        result: instances_resp
+    - find_ip:
+        for:
+          value: scope
+          in: ${keys(default(map.get(instances_resp, "items"), {}))}
+        steps:
+          - loop_instances:
+              for:
+                value: inst
+                in: ${default(map.get(instances_resp.items[scope], "instances"), [])}
+              steps:
+                - check_ip:
+                    switch:
+                      - condition: ${ipv4 == "" and len(default(map.get(inst, "networkInterfaces"), [])) > 0 and len(default(map.get(inst.networkInterfaces[0], "accessConfigs"), [])) > 0}
+                        next: set_ip
+                    next: continue
+                - set_ip:
+                    assign:
+                      - ipv4: ${default(map.get(inst.networkInterfaces[0].accessConfigs[0], "natIP"), "")}
+    - require_ip:
+        switch:
+          - condition: ${not text.match_regex(ipv4, "^[0-9]+(\\.[0-9]+){3}$")}
+            raise: ${"external IPv4 not found for node " + node}
+    - get_token:
+        call: googleapis.secretmanager.v1.projects.secrets.versions.accessString
+        args:
+          secret_id: ${sys.get_env("CLOUDFLARE_TOKEN_SECRET_ID")}
+        result: raw_token
+    - set_headers:
+        assign:
+          - headers:
+              Authorization: ${"Bearer " + text.replace_all_regex(raw_token, "^\\s+|\\s+$", "")}
+    - get_record:
+        call: http.get
+        args:
+          url: ${record_url}
+          headers: ${headers}
+        result: rec_resp
+    - check_stale:
+        try:
+          steps:
+            - parse_times:
+                assign:
+                  - prev_ts: ${time.parse(default(map.get(rec_resp.body.result, "comment"), ""))}
+                  - curr_ts: ${time.parse(event_time)}
+            - skip_if_stale:
+                switch:
+                  - condition: ${curr_ts <= prev_ts}
+                    return: "stale"
+        except:
+          as: e
+          steps:
+            - allow_first_sync:
+                next: patch_record
+    - patch_record:
+        call: http.patch
+        args:
+          url: ${record_url}
+          headers: ${headers}
+          body:
+            content: ${ipv4}
+            comment: ${event_time}
+        result: patch_resp
+    - done:
+        return: ${ipv4}
