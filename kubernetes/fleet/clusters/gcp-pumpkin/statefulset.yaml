@@ -32,7 +32,7 @@ spec:
         fsGroupChangePolicy: OnRootMismatch
       initContainers:
         - name: seed-config
-          image: busybox:1.37
+          image: busybox:1.37@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028
           command:
             - sh
             - -ceu
@@ -61,7 +61,7 @@ spec:
               readOnly: true
       containers:
         - name: pumpkin
-          image: ghcr.io/pumpkin-mc/pumpkin:master
+          image: ghcr.io/pumpkin-mc/pumpkin:master@sha256:22bd70707169cd43379245614e7b7b2254e3d7b9c467a40913fecb9849d5f408
           imagePullPolicy: IfNotPresent
           workingDir: /pumpkin
           stdin: true
@@ -96,7 +96,7 @@ spec:
             - name: data
               mountPath: /pumpkin
         - name: mc-monitor
-          image: itzg/mc-monitor:latest
+          image: itzg/mc-monitor:latest@sha256:29ddb820b944a606aabc2dc73bcff52e9870c4d245f4ff58448cd4032f1d06dc
           args:
             - export-for-prometheus
             - --servers
