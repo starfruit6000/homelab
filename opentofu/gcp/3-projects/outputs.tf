@@ -20,3 +20,11 @@ output "gcp_dns_zone" {
     name_servers = google_dns_managed_zone.gcp.name_servers
   }
 }
+
+output "pumpkin_dns_sync_sa" {
+  value = {
+    id    = google_service_account.pumpkin_dns_sync.id
+    name  = google_service_account.pumpkin_dns_sync.name
+    email = google_service_account.pumpkin_dns_sync.email
+  }
+}

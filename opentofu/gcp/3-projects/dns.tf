@@ -39,11 +39,17 @@ resource "google_dns_managed_zone_iam_member" "project_subdomain_editors" {
   }
 }
 
+resource "google_service_account" "pumpkin_dns_sync" {
+  project      = module.projects["pumpkin"].project_id
+  account_id   = "pumpkin-dns-sync"
+  display_name = "Pumpkin DNS Sync Workflow and Eventarc trigger"
+}
+
 resource "google_dns_managed_zone_iam_member" "pumpkin_dns_sync" {
   project      = google_dns_managed_zone.gcp.project
   managed_zone = google_dns_managed_zone.gcp.name
   role         = google_project_iam_custom_role.dns_record_set_editor.name
-  member       = "serviceAccount:pumpkin-dns-sync@${module.projects["pumpkin"].project_id}.iam.gserviceaccount.com"
+  member       = "serviceAccount:${google_service_account.pumpkin_dns_sync.email}"
 
   condition {
     title       = "pumpkin-dns-sync-records"
