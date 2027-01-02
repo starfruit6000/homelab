@@ -32,32 +32,34 @@ resource "google_service_account" "project_dns_writers" {
   display_name = "Subdomain Cloud DNS record writer for ${each.value}"
 }
 
-resource "google_dns_managed_zone_iam_member" "project_subdomain_editors" {
-  for_each = local.project_dns_subdomains
-
-  project      = google_dns_managed_zone.gcp.project
-  managed_zone = google_dns_managed_zone.gcp.name
-  role         = google_project_iam_custom_role.dns_record_set_editor.name
-  member       = "serviceAccount:${module.projects[each.key].service_account_email}"
-
-  condition {
-    title       = "${each.key}-subdomain-dns"
-    description = "Restrict ${each.key} deployer SA to ${each.value} and its subdomains."
-    expression  = "(resource.type == 'dns.googleapis.com/ResourceRecordSet' && (resource.name.extract('/rrsets/{name}/') == '${each.value}.' || resource.name.extract('/rrsets/{name}/').endsWith('.${each.value}.'))) || resource.type != 'dns.googleapis.com/ResourceRecordSet'"
-  }
+locals {
+  project_dns_editors = merge([
+    for project_key, subdomain in local.project_dns_subdomains : {
+      "${project_key}/deployer" = {
+        project_key = project_key
+        subdomain   = subdomain
+        member      = "serviceAccount:${module.projects[project_key].service_account_email}"
+      }
+      "${project_key}/dns-writer" = {
+        project_key = project_key
+        subdomain   = subdomain
+        member      = "serviceAccount:${google_service_account.project_dns_writers[project_key].email}"
+      }
+    }
+  ]...)
 }
 
-resource "google_dns_managed_zone_iam_member" "project_dns_writers" {
-  for_each = local.project_dns_subdomains
+resource "google_dns_managed_zone_iam_member" "project_subdomain_editors" {
+  for_each = local.project_dns_editors
 
   project      = google_dns_managed_zone.gcp.project
   managed_zone = google_dns_managed_zone.gcp.name
   role         = google_project_iam_custom_role.dns_record_set_editor.name
-  member       = "serviceAccount:${google_service_account.project_dns_writers[each.key].email}"
+  member       = each.value.member
 
   condition {
-    title       = "${each.key}-dns-writer"
-    description = "Restrict ${each.key} runtime DNS writer SA to ${each.value} and its subdomains."
-    expression  = "(resource.type == 'dns.googleapis.com/ResourceRecordSet' && (resource.name.extract('/rrsets/{name}/') == '${each.value}.' || resource.name.extract('/rrsets/{name}/').endsWith('.${each.value}.'))) || resource.type != 'dns.googleapis.com/ResourceRecordSet'"
+    title       = "${each.value.project_key}-subdomain-dns"
+    description = "Restrict ${each.value.project_key} DNS SAs to ${each.value.subdomain} and its subdomains."
+    expression  = "(resource.type == 'dns.googleapis.com/ResourceRecordSet' && (resource.name.extract('/rrsets/{name}/') == '${each.value.subdomain}.' || resource.name.extract('/rrsets/{name}/').endsWith('.${each.value.subdomain}.'))) || resource.type != 'dns.googleapis.com/ResourceRecordSet'"
   }
 }
