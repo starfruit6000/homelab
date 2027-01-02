@@ -35,6 +35,7 @@ Repository guide for AI coding agents working in `homelab`.
 ## Conventions & Validation
 
 - Commits & versioning: Use Conventional Commits (`feat:`, `fix:`, `refactor:`, `chore:`, `docs:`, `!` for breaking changes) and strict SemVer (`vMAJOR.MINOR.PATCH`).
+- PR descriptions: Keep them to 1-2 sentences plus `Closes`/`Refs` links. Track checklists, task breakdowns, and follow-ups in GitHub issues and sub-issues instead.
 - Renovate tracking: Any software, container image, Helm chart, provider, or pinned tool with a trackable upstream version must be configured so Renovate can update it (via a built-in manager or a `# renovate:` custom manager entry in `renovate.json`).
 - Markdown style: Never use bolding (`**...**` or `__...__`) in markdown files.
 - Validation before finishing changes:
