@@ -22,6 +22,7 @@ module "bootstrap" {
     "cloudbuild.googleapis.com",
     "cloudresourcemanager.googleapis.com",
     "compute.googleapis.com",
+    "dns.googleapis.com",
     "iam.googleapis.com",
     "logging.googleapis.com",
     "monitoring.googleapis.com",
@@ -37,6 +38,7 @@ resource "google_project_iam_member" "terraform_sa_seed_cicd" {
   for_each = toset([
     "roles/cloudbuild.builds.editor",
     "roles/cloudbuild.connectionAdmin",
+    "roles/dns.admin",
     "roles/iam.roleAdmin",
     "roles/logging.logWriter",
     "roles/resourcemanager.projectDeleter",
