@@ -22,17 +22,10 @@ resource "google_service_account_iam_member" "dns_sync_token_creator" {
   member             = "serviceAccount:${google_service_account.dns_sync.email}"
 }
 
-resource "google_dns_managed_zone_iam_member" "dns_sync" {
-  project      = local.dns_zone.project
-  managed_zone = local.dns_zone.name
-  role         = local.dns_zone.record_set_editor_role
-  member       = "serviceAccount:${google_service_account.dns_sync.email}"
-
-  condition {
-    title       = "pumpkin-dns-sync-records"
-    description = "Restrict pumpkin-dns-sync SA to mc.gcp.michalek.sh. A and _dns-sync.mc.gcp.michalek.sh. TXT records."
-    expression  = "(resource.type == 'dns.googleapis.com/ResourceRecordSet' && (resource.name.endsWith('/rrsets/${google_dns_record_set.pumpkin_a.name}/A') || resource.name.endsWith('/rrsets/_dns-sync.${google_dns_record_set.pumpkin_a.name}/TXT'))) || resource.type != 'dns.googleapis.com/ResourceRecordSet'"
-  }
+resource "google_service_account_iam_member" "dns_sync_dns_writer" {
+  service_account_id = local.dns_writer_sa.name
+  role               = "roles/iam.serviceAccountTokenCreator"
+  member             = "serviceAccount:${google_service_account.dns_sync.email}"
 }
 
 resource "google_workflows_workflow" "dns_sync" {
@@ -47,6 +40,7 @@ resource "google_workflows_workflow" "dns_sync" {
     DNS_PROJECT               = local.dns_zone.project
     DNS_RECORD_NAME           = google_dns_record_set.pumpkin_a.name
     DNS_SYNC_META_RECORD_NAME = "_dns-sync.${google_dns_record_set.pumpkin_a.name}"
+    DNS_WRITER_SA_EMAIL       = local.dns_writer_sa.email
     DNS_ZONE                  = local.dns_zone.name
     WORKFLOW_SA_EMAIL         = google_service_account.dns_sync.email
   }
@@ -56,7 +50,7 @@ resource "google_workflows_workflow" "dns_sync" {
   depends_on = [
     google_project_iam_member.dns_sync_roles,
     google_service_account_iam_member.dns_sync_token_creator,
-    google_dns_managed_zone_iam_member.dns_sync,
+    google_service_account_iam_member.dns_sync_dns_writer,
   ]
 }
 

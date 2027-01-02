@@ -59,6 +59,21 @@ main:
         switch:
           - condition: ${not text.match_regex(ipv4, "^[0-9]+(\\.[0-9]+){3}$")}
             raise: ${"external IPv4 not found for node " + node}
+    - get_dns_token:
+        call: http.post
+        args:
+          url: ${"https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/" + sys.get_env("DNS_WRITER_SA_EMAIL") + ":generateAccessToken"}
+          auth:
+            type: OAuth2
+          body:
+            scope:
+              - "https://www.googleapis.com/auth/ndev.clouddns.readwrite"
+            lifetime: "60s"
+        result: dns_token_resp
+    - set_dns_headers:
+        assign:
+          - dns_headers:
+              Authorization: ${"Bearer " + dns_token_resp.body.accessToken}
     - check_stale:
         try:
           steps:
@@ -66,8 +81,7 @@ main:
                 call: http.get
                 args:
                   url: ${meta_record_url}
-                  auth:
-                    type: OAuth2
+                  headers: ${dns_headers}
                 result: meta_resp
             - parse_times:
                 assign:
@@ -91,8 +105,7 @@ main:
                 call: http.patch
                 args:
                   url: ${a_record_url}
-                  auth:
-                    type: OAuth2
+                  headers: ${dns_headers}
                   body:
                     name: ${dns_record_name}
                     type: "A"
@@ -111,8 +124,7 @@ main:
                           call: http.post
                           args:
                             url: ${rrsets_base}
-                            auth:
-                              type: OAuth2
+                            headers: ${dns_headers}
                             body:
                               name: ${dns_record_name}
                               type: "A"
@@ -129,8 +141,7 @@ main:
                 call: http.patch
                 args:
                   url: ${meta_record_url}
-                  auth:
-                    type: OAuth2
+                  headers: ${dns_headers}
                   body:
                     name: ${meta_record_name}
                     type: "TXT"
@@ -149,8 +160,7 @@ main:
                           call: http.post
                           args:
                             url: ${rrsets_base}
-                            auth:
-                              type: OAuth2
+                            headers: ${dns_headers}
                             body:
                               name: ${meta_record_name}
                               type: "TXT"
