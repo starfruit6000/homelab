@@ -13,16 +13,13 @@ main:
           - log_entry: ${json.decode(base64.decode(encoded))}
           - node: ${default(map.get(log_entry, ["protoPayload", "request", "target", "name"]), "")}
           - status_code: ${default(map.get(log_entry, ["protoPayload", "status", "code"]), 0)}
-          - event_time: ${default(map.get(log_entry, "timestamp"), "")}
           - ipv4: ""
+          - k8s_api: ${"https://" + sys.get_env("CLUSTER_DNS_ENDPOINT")}
           - dns_record_name: ${sys.get_env("DNS_RECORD_NAME")}
-          - meta_record_name: ${sys.get_env("DNS_SYNC_META_RECORD_NAME")}
-          - rrsets_base: ${"https://dns.googleapis.com/dns/v1/projects/" + sys.get_env("DNS_PROJECT") + "/managedZones/" + sys.get_env("DNS_ZONE") + "/rrsets"}
-          - a_record_url: ${rrsets_base + "/" + dns_record_name + "/A"}
-          - meta_record_url: ${rrsets_base + "/" + meta_record_name + "/TXT"}
+          - a_record_url: ${"https://dns.googleapis.com/dns/v1/projects/" + sys.get_env("DNS_PROJECT") + "/managedZones/" + sys.get_env("DNS_ZONE") + "/rrsets/" + dns_record_name + "/A"}
     - validate:
         switch:
-          - condition: ${status_code != 0 or event_time == "" or not text.match_regex(node, "^[a-z0-9-]+$")}
+          - condition: ${status_code != 0 or not text.match_regex(node, "^[a-z0-9-]+$")}
             return: "ignored"
     - get_k8s_token:
         call: http.post
@@ -36,10 +33,33 @@ main:
               - "https://www.googleapis.com/auth/userinfo.email"
             lifetime: "60s"
         result: k8s_token_resp
+    - check_pod:
+        try:
+          steps:
+            - get_pod:
+                call: http.get
+                args:
+                  url: ${k8s_api + "/api/v1/namespaces/gcp-pumpkin/pods/pumpkin-0"}
+                  headers:
+                    Authorization: ${"Bearer " + k8s_token_resp.body.accessToken}
+                result: pod_resp
+        except:
+          as: e
+          steps:
+            - pod_gone:
+                switch:
+                  - condition: ${default(map.get(e, "code"), 0) == 404}
+                    return: "stale"
+                  - condition: true
+                    raise: ${e}
+    - check_node_match:
+        switch:
+          - condition: ${default(map.get(pod_resp.body, ["spec", "nodeName"]), "") != node}
+            return: "stale"
     - get_node:
         call: http.get
         args:
-          url: ${"https://" + sys.get_env("CLUSTER_DNS_ENDPOINT") + "/api/v1/nodes/" + node}
+          url: ${k8s_api + "/api/v1/nodes/" + node}
           headers:
             Authorization: ${"Bearer " + k8s_token_resp.body.accessToken}
         result: node_resp
@@ -70,105 +90,18 @@ main:
               - "https://www.googleapis.com/auth/ndev.clouddns.readwrite"
             lifetime: "60s"
         result: dns_token_resp
-    - set_dns_headers:
-        assign:
-          - dns_headers:
-              Authorization: ${"Bearer " + dns_token_resp.body.accessToken}
-    - check_stale:
-        try:
-          steps:
-            - get_meta_record:
-                call: http.get
-                args:
-                  url: ${meta_record_url}
-                  headers: ${dns_headers}
-                result: meta_resp
-            - parse_times:
-                assign:
-                  - prev_raw: ${default(map.get(meta_resp.body, "rrdatas"), [""])[0]}
-                  - prev_ts: ${time.parse(text.replace_all_regex(prev_raw, "^\"|\"$", ""))}
-                  - curr_ts: ${time.parse(event_time)}
-            - skip_if_stale:
-                switch:
-                  - condition: ${curr_ts <= prev_ts}
-                    return: "stale"
-        except:
-          as: e
-          steps:
-            - allow_first_sync:
-                assign:
-                  - _ignored: ${e}
-    - upsert_a_record:
-        try:
-          steps:
-            - patch_a_record:
-                call: http.patch
-                args:
-                  url: ${a_record_url}
-                  headers: ${dns_headers}
-                  body:
-                    name: ${dns_record_name}
-                    type: "A"
-                    ttl: 60
-                    rrdatas:
-                      - ${ipv4}
-                result: a_resp
-        except:
-          as: e
-          steps:
-            - handle_a_error:
-                switch:
-                  - condition: ${default(map.get(e, "code"), 0) == 404}
-                    steps:
-                      - create_a_record:
-                          call: http.post
-                          args:
-                            url: ${rrsets_base}
-                            headers: ${dns_headers}
-                            body:
-                              name: ${dns_record_name}
-                              type: "A"
-                              ttl: 60
-                              rrdatas:
-                                - ${ipv4}
-                          result: a_resp
-                  - condition: true
-                    raise: ${e}
-    - upsert_meta_record:
-        try:
-          steps:
-            - patch_meta_record:
-                call: http.patch
-                args:
-                  url: ${meta_record_url}
-                  headers: ${dns_headers}
-                  body:
-                    name: ${meta_record_name}
-                    type: "TXT"
-                    ttl: 60
-                    rrdatas:
-                      - ${"\"" + event_time + "\""}
-                result: meta_patch_resp
-        except:
-          as: e
-          steps:
-            - handle_meta_error:
-                switch:
-                  - condition: ${default(map.get(e, "code"), 0) == 404}
-                    steps:
-                      - create_meta_record:
-                          call: http.post
-                          args:
-                            url: ${rrsets_base}
-                            headers: ${dns_headers}
-                            body:
-                              name: ${meta_record_name}
-                              type: "TXT"
-                              ttl: 60
-                              rrdatas:
-                                - ${"\"" + event_time + "\""}
-                          result: meta_patch_resp
-                  - condition: true
-                    raise: ${e}
+    - patch_record:
+        call: http.patch
+        args:
+          url: ${a_record_url}
+          headers:
+            Authorization: ${"Bearer " + dns_token_resp.body.accessToken}
+          body:
+            name: ${dns_record_name}
+            type: "A"
+            ttl: 60
+            rrdatas:
+              - ${ipv4}
+        result: patch_resp
     - done:
         return: ${ipv4}

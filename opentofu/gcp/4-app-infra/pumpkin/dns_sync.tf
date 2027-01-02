@@ -36,13 +36,12 @@ resource "google_workflows_workflow" "dns_sync" {
   call_log_level      = "LOG_ERRORS_ONLY"
 
   user_env_vars = {
-    CLUSTER_DNS_ENDPOINT      = google_container_cluster.gcp_pumpkin.control_plane_endpoints_config[0].dns_endpoint_config[0].endpoint
-    DNS_PROJECT               = local.dns_zone.project
-    DNS_RECORD_NAME           = google_dns_record_set.pumpkin_a.name
-    DNS_SYNC_META_RECORD_NAME = "_dns-sync.${google_dns_record_set.pumpkin_a.name}"
-    DNS_WRITER_SA_EMAIL       = local.dns_writer_sa.email
-    DNS_ZONE                  = local.dns_zone.name
-    WORKFLOW_SA_EMAIL         = google_service_account.dns_sync.email
+    CLUSTER_DNS_ENDPOINT = google_container_cluster.gcp_pumpkin.control_plane_endpoints_config[0].dns_endpoint_config[0].endpoint
+    DNS_PROJECT          = local.dns_zone.project
+    DNS_RECORD_NAME      = google_dns_record_set.pumpkin_a.name
+    DNS_WRITER_SA_EMAIL  = local.dns_writer_sa.email
+    DNS_ZONE             = local.dns_zone.name
+    WORKFLOW_SA_EMAIL    = google_service_account.dns_sync.email
   }
 
   source_contents = file("${path.module}/dns_sync.yaml")
