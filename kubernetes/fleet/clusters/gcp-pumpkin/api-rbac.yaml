@@ -1,0 +1,24 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: pumpkin-api
+  namespace: gcp-pumpkin
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    resourceNames: ["pumpkin-0"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: pumpkin-api
+  namespace: gcp-pumpkin
+subjects:
+  - kind: User
+    apiGroup: rbac.authorization.k8s.io
+    name: pumpkin-api@pumpkin-dde1.iam.gserviceaccount.com
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: pumpkin-api

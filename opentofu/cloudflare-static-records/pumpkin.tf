@@ -11,3 +11,12 @@ resource "cloudflare_dns_record" "pumpkin_srv" {
     target   = "mc.${data.cloudflare_zones.email.name}"
   }
 }
+
+resource "cloudflare_dns_record" "pumpkin_status" {
+  zone_id = data.cloudflare_zones.email.result[0].id
+  name    = "status.mc.gcp.${data.cloudflare_zones.email.name}"
+  type    = "CNAME"
+  content = "ghs.googlehosted.com"
+  proxied = false
+  ttl     = 1
+}

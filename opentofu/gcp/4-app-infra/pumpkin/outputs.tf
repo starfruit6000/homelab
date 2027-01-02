@@ -33,3 +33,11 @@ output "pumpkin_start_workflow_id" {
 output "pumpkin_start_sa_email" {
   value = google_service_account.pumpkin_start.email
 }
+
+output "pumpkin_api_uri" {
+  value = google_cloud_run_v2_service.pumpkin_api.uri
+}
+
+output "pumpkin_status_domain_records" {
+  value = google_cloud_run_domain_mapping.pumpkin_status.status[0].resource_records
+}
