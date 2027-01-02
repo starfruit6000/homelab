@@ -21,14 +21,11 @@ output "gcp_dns_zone" {
   }
 }
 
-output "project_dns_zones" {
+output "project_dns_writers" {
   value = {
-    for k, z in google_dns_managed_zone.project_zones : k => {
-      project                = z.project
-      name                   = z.name
-      dns_name               = z.dns_name
-      name_servers           = z.name_servers
-      record_set_editor_role = google_project_iam_custom_role.dns_record_set_editor.name
+    for k, sa in google_service_account.project_dns_writers : k => {
+      name  = sa.name
+      email = sa.email
     }
   }
 }

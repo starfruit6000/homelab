@@ -6,27 +6,6 @@ resource "google_dns_managed_zone" "gcp" {
   visibility  = "public"
 }
 
-resource "google_dns_managed_zone" "project_zones" {
-  for_each = local.project_dns_subdomains
-
-  project     = local.bootstrap.seed_project_id
-  name        = replace(each.value, ".", "-")
-  dns_name    = "${each.value}."
-  description = "Public Cloud DNS child zone delegated from ${local.gcp_dns_domain} for ${each.key}."
-  visibility  = "public"
-}
-
-resource "google_dns_record_set" "project_zone_delegations" {
-  for_each = local.project_dns_subdomains
-
-  project      = google_dns_managed_zone.gcp.project
-  managed_zone = google_dns_managed_zone.gcp.name
-  name         = google_dns_managed_zone.project_zones[each.key].dns_name
-  type         = "NS"
-  ttl          = 300
-  rrdatas      = google_dns_managed_zone.project_zones[each.key].name_servers
-}
-
 resource "google_project_iam_custom_role" "dns_record_set_editor" {
   project     = local.bootstrap.seed_project_id
   role_id     = "dnsRecordSetEditor"
@@ -45,36 +24,40 @@ resource "google_project_iam_custom_role" "dns_record_set_editor" {
   ]
 }
 
-resource "google_project_iam_custom_role" "dns_zone_iam_delegator" {
-  project     = local.bootstrap.seed_project_id
-  role_id     = "dnsZoneIamDelegator"
-  title       = "Cloud DNS Zone IAM Delegator"
-  description = "Allows delegated role grants on a Cloud DNS managed zone when paired with an IAM condition."
-  permissions = [
-    "dns.managedZones.getIamPolicy",
-    "dns.managedZones.setIamPolicy",
-  ]
-}
-
-resource "google_dns_managed_zone_iam_member" "project_zone_editors" {
+resource "google_service_account" "project_dns_writers" {
   for_each = local.project_dns_subdomains
 
-  project      = google_dns_managed_zone.project_zones[each.key].project
-  managed_zone = google_dns_managed_zone.project_zones[each.key].name
+  project      = module.projects[each.key].project_id
+  account_id   = "dns-writer"
+  display_name = "Subdomain Cloud DNS record writer for ${each.value}"
+}
+
+resource "google_dns_managed_zone_iam_member" "project_subdomain_editors" {
+  for_each = local.project_dns_subdomains
+
+  project      = google_dns_managed_zone.gcp.project
+  managed_zone = google_dns_managed_zone.gcp.name
   role         = google_project_iam_custom_role.dns_record_set_editor.name
   member       = "serviceAccount:${module.projects[each.key].service_account_email}"
-}
-
-resource "google_project_iam_member" "project_dns_iam_delegators" {
-  for_each = local.project_dns_subdomains
-
-  project = google_dns_managed_zone.project_zones[each.key].project
-  role    = google_project_iam_custom_role.dns_zone_iam_delegator.name
-  member  = "serviceAccount:${module.projects[each.key].service_account_email}"
 
   condition {
-    title       = "${each.key}-dns-iam-delegator"
-    description = "Allow ${each.key} deployer SA to grant only dnsRecordSetEditor on its own ${each.value} managed zone."
-    expression  = "resource.type == 'dns.googleapis.com/ManagedZone' && (resource.name.endsWith('/managedZones/${google_dns_managed_zone.project_zones[each.key].managed_zone_id}') || resource.name.endsWith('/managedZones/${google_dns_managed_zone.project_zones[each.key].name}')) && api.getAttribute('iam.googleapis.com/modifiedGrantsByRole', []).hasOnly(['${google_project_iam_custom_role.dns_record_set_editor.name}'])"
+    title       = "${each.key}-subdomain-dns"
+    description = "Restrict ${each.key} deployer SA to ${each.value} and its subdomains."
+    expression  = "(resource.type == 'dns.googleapis.com/ResourceRecordSet' && (resource.name.extract('/rrsets/{name}/') == '${each.value}.' || resource.name.extract('/rrsets/{name}/').endsWith('.${each.value}.'))) || resource.type != 'dns.googleapis.com/ResourceRecordSet'"
+  }
+}
+
+resource "google_dns_managed_zone_iam_member" "project_dns_writers" {
+  for_each = local.project_dns_subdomains
+
+  project      = google_dns_managed_zone.gcp.project
+  managed_zone = google_dns_managed_zone.gcp.name
+  role         = google_project_iam_custom_role.dns_record_set_editor.name
+  member       = "serviceAccount:${google_service_account.project_dns_writers[each.key].email}"
+
+  condition {
+    title       = "${each.key}-dns-writer"
+    description = "Restrict ${each.key} runtime DNS writer SA to ${each.value} and its subdomains."
+    expression  = "(resource.type == 'dns.googleapis.com/ResourceRecordSet' && (resource.name.extract('/rrsets/{name}/') == '${each.value}.' || resource.name.extract('/rrsets/{name}/').endsWith('.${each.value}.'))) || resource.type != 'dns.googleapis.com/ResourceRecordSet'"
   }
 }
