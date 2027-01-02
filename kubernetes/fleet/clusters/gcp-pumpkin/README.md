@@ -43,7 +43,7 @@ kubectl get node "${NODE_NAME}" \
   | grep -m1 -E '^[0-9.]+$'
 ```
 
-3. Point the Cloudflare `A` record for `mc.michalek.sh` (TTL `60`, DNS only / proxy off) to that IPv4 address, then join `mc.michalek.sh` in Minecraft Java (the static `_minecraft._tcp.mc.michalek.sh` SRV record routes to port `30565`), or join `<IPv4>:30565` directly.
+3. `pumpkin-dns-sync` automatically updates the Cloud DNS `A` record for `mc.gcp.michalek.sh` (TTL `60`) to that IPv4 address. Join `mc.gcp.michalek.sh` in Minecraft Java (the static `_minecraft._tcp.mc.gcp.michalek.sh` SRV record routes to port `30565`), or join `<IPv4>:30565` directly.
 
 Check the player metric and autoscaler status.
 

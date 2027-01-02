@@ -22,10 +22,6 @@ output "dns_sync_workflow_id" {
   value = google_workflows_workflow.dns_sync.id
 }
 
-output "cloudflare_token_secret_id" {
-  value = google_secret_manager_secret.cloudflare_api_token.id
-}
-
 output "pumpkin_start_workflow_id" {
   value = google_workflows_workflow.pumpkin_start.id
 }

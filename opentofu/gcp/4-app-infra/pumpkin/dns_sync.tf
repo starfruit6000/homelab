@@ -1,15 +1,3 @@
-resource "google_secret_manager_secret" "cloudflare_api_token" {
-  secret_id = "cloudflare-api-token"
-
-  replication {
-    user_managed {
-      replicas {
-        location = local.default_region
-      }
-    }
-  }
-}
-
 resource "google_service_account" "dns_sync" {
   account_id   = "pumpkin-dns-sync"
   display_name = "Pumpkin DNS Sync Workflow and Eventarc trigger"
@@ -34,12 +22,6 @@ resource "google_service_account_iam_member" "dns_sync_token_creator" {
   member             = "serviceAccount:${google_service_account.dns_sync.email}"
 }
 
-resource "google_secret_manager_secret_iam_member" "dns_sync_cloudflare_token" {
-  secret_id = google_secret_manager_secret.cloudflare_api_token.id
-  role      = "roles/secretmanager.secretAccessor"
-  member    = "serviceAccount:${google_service_account.dns_sync.email}"
-}
-
 resource "google_workflows_workflow" "dns_sync" {
   name                = "pumpkin-dns-sync"
   region              = local.default_region
@@ -48,11 +30,12 @@ resource "google_workflows_workflow" "dns_sync" {
   call_log_level      = "LOG_ERRORS_ONLY"
 
   user_env_vars = {
-    CLOUDFLARE_ZONE_ID         = "ad97faa5ff7000da7368978b11d6f6b8"
-    CLOUDFLARE_RECORD_ID       = "18d68c6ab2106f723e5693d41485f45d"
-    CLOUDFLARE_TOKEN_SECRET_ID = google_secret_manager_secret.cloudflare_api_token.secret_id
-    CLUSTER_DNS_ENDPOINT       = google_container_cluster.gcp_pumpkin.control_plane_endpoints_config[0].dns_endpoint_config[0].endpoint
-    WORKFLOW_SA_EMAIL          = google_service_account.dns_sync.email
+    CLUSTER_DNS_ENDPOINT      = google_container_cluster.gcp_pumpkin.control_plane_endpoints_config[0].dns_endpoint_config[0].endpoint
+    DNS_PROJECT               = local.dns_zone.project
+    DNS_RECORD_NAME           = google_dns_record_set.pumpkin_a.name
+    DNS_SYNC_META_RECORD_NAME = "_dns-sync.${google_dns_record_set.pumpkin_a.name}"
+    DNS_ZONE                  = local.dns_zone.name
+    WORKFLOW_SA_EMAIL         = google_service_account.dns_sync.email
   }
 
   source_contents = file("${path.module}/dns_sync.yaml")
@@ -60,7 +43,6 @@ resource "google_workflows_workflow" "dns_sync" {
   depends_on = [
     google_project_iam_member.dns_sync_roles,
     google_service_account_iam_member.dns_sync_token_creator,
-    google_secret_manager_secret_iam_member.dns_sync_cloudflare_token,
   ]
 }
 

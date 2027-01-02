@@ -15,7 +15,11 @@ main:
           - status_code: ${default(map.get(log_entry, ["protoPayload", "status", "code"]), 0)}
           - event_time: ${default(map.get(log_entry, "timestamp"), "")}
           - ipv4: ""
-          - record_url: ${"https://api.cloudflare.com/client/v4/zones/" + sys.get_env("CLOUDFLARE_ZONE_ID") + "/dns_records/" + sys.get_env("CLOUDFLARE_RECORD_ID")}
+          - dns_record_name: ${sys.get_env("DNS_RECORD_NAME")}
+          - meta_record_name: ${sys.get_env("DNS_SYNC_META_RECORD_NAME")}
+          - rrsets_base: ${"https://dns.googleapis.com/dns/v1/projects/" + sys.get_env("DNS_PROJECT") + "/managedZones/" + sys.get_env("DNS_ZONE") + "/rrsets"}
+          - a_record_url: ${rrsets_base + "/" + dns_record_name + "/A"}
+          - meta_record_url: ${rrsets_base + "/" + meta_record_name + "/TXT"}
     - validate:
         switch:
           - condition: ${status_code != 0 or event_time == "" or not text.match_regex(node, "^[a-z0-9-]+$")}
@@ -55,27 +59,20 @@ main:
         switch:
           - condition: ${not text.match_regex(ipv4, "^[0-9]+(\\.[0-9]+){3}$")}
             raise: ${"external IPv4 not found for node " + node}
-    - get_cf_token:
-        call: googleapis.secretmanager.v1.projects.secrets.versions.accessString
-        args:
-          secret_id: ${sys.get_env("CLOUDFLARE_TOKEN_SECRET_ID")}
-        result: raw_token
-    - set_headers:
-        assign:
-          - headers:
-              Authorization: ${"Bearer " + text.replace_all_regex(raw_token, "^\\s+|\\s+$", "")}
-    - get_record:
-        call: http.get
-        args:
-          url: ${record_url}
-          headers: ${headers}
-        result: rec_resp
     - check_stale:
         try:
           steps:
+            - get_meta_record:
+                call: http.get
+                args:
+                  url: ${meta_record_url}
+                  auth:
+                    type: OAuth2
+                result: meta_resp
             - parse_times:
                 assign:
-                  - prev_ts: ${time.parse(default(map.get(rec_resp.body.result, "comment"), ""))}
+                  - prev_raw: ${default(map.get(meta_resp.body, "rrdatas"), [""])[0]}
+                  - prev_ts: ${time.parse(text.replace_all_regex(prev_raw, "^\"|\"$", ""))}
                   - curr_ts: ${time.parse(event_time)}
             - skip_if_stale:
                 switch:
@@ -87,14 +84,81 @@ main:
             - allow_first_sync:
                 assign:
                   - _ignored: ${e}
-    - patch_record:
-        call: http.patch
-        args:
-          url: ${record_url}
-          headers: ${headers}
-          body:
-            content: ${ipv4}
-            comment: ${event_time}
-        result: patch_resp
+    - upsert_a_record:
+        try:
+          steps:
+            - patch_a_record:
+                call: http.patch
+                args:
+                  url: ${a_record_url}
+                  auth:
+                    type: OAuth2
+                  body:
+                    name: ${dns_record_name}
+                    type: "A"
+                    ttl: 60
+                    rrdatas:
+                      - ${ipv4}
+                result: a_resp
+        except:
+          as: e
+          steps:
+            - handle_a_error:
+                switch:
+                  - condition: ${default(map.get(e, "code"), 0) == 404}
+                    steps:
+                      - create_a_record:
+                          call: http.post
+                          args:
+                            url: ${rrsets_base}
+                            auth:
+                              type: OAuth2
+                            body:
+                              name: ${dns_record_name}
+                              type: "A"
+                              ttl: 60
+                              rrdatas:
+                                - ${ipv4}
+                          result: a_resp
+                  - condition: true
+                    raise: ${e}
+    - upsert_meta_record:
+        try:
+          steps:
+            - patch_meta_record:
+                call: http.patch
+                args:
+                  url: ${meta_record_url}
+                  auth:
+                    type: OAuth2
+                  body:
+                    name: ${meta_record_name}
+                    type: "TXT"
+                    ttl: 60
+                    rrdatas:
+                      - ${"\"" + event_time + "\""}
+                result: meta_patch_resp
+        except:
+          as: e
+          steps:
+            - handle_meta_error:
+                switch:
+                  - condition: ${default(map.get(e, "code"), 0) == 404}
+                    steps:
+                      - create_meta_record:
+                          call: http.post
+                          args:
+                            url: ${rrsets_base}
+                            auth:
+                              type: OAuth2
+                            body:
+                              name: ${meta_record_name}
+                              type: "TXT"
+                              ttl: 60
+                              rrdatas:
+                                - ${"\"" + event_time + "\""}
+                          result: meta_patch_resp
+                  - condition: true
+                    raise: ${e}
     - done:
         return: ${ipv4}
