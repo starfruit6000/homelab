@@ -11,3 +11,21 @@ output "projects" {
     }
   }
 }
+
+output "gcp_dns_zone" {
+  value = {
+    project      = google_dns_managed_zone.gcp.project
+    name         = google_dns_managed_zone.gcp.name
+    dns_name     = google_dns_managed_zone.gcp.dns_name
+    name_servers = google_dns_managed_zone.gcp.name_servers
+  }
+}
+
+output "project_dns_writers" {
+  value = {
+    for k, sa in google_service_account.project_dns_writers : k => {
+      name  = sa.name
+      email = sa.email
+    }
+  }
+}
