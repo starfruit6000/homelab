@@ -24,6 +24,17 @@ resource "google_project_iam_custom_role" "dns_record_set_editor" {
   ]
 }
 
+resource "google_project_iam_custom_role" "dns_zone_iam_delegator" {
+  project     = local.bootstrap.seed_project_id
+  role_id     = "dnsZoneIamDelegator"
+  title       = "Cloud DNS Zone IAM Delegator"
+  description = "Allows delegated role grants on a Cloud DNS managed zone when paired with an IAM condition."
+  permissions = [
+    "dns.managedZones.getIamPolicy",
+    "dns.managedZones.setIamPolicy",
+  ]
+}
+
 resource "google_dns_managed_zone_iam_member" "project_subdomain_editors" {
   for_each = local.project_dns_subdomains
 
@@ -39,21 +50,16 @@ resource "google_dns_managed_zone_iam_member" "project_subdomain_editors" {
   }
 }
 
-resource "google_service_account" "pumpkin_dns_sync" {
-  project      = module.projects["pumpkin"].project_id
-  account_id   = "pumpkin-dns-sync"
-  display_name = "Pumpkin DNS Sync Workflow and Eventarc trigger"
-}
+resource "google_project_iam_member" "project_dns_iam_delegators" {
+  for_each = local.project_dns_subdomains
 
-resource "google_dns_managed_zone_iam_member" "pumpkin_dns_sync" {
-  project      = google_dns_managed_zone.gcp.project
-  managed_zone = google_dns_managed_zone.gcp.name
-  role         = google_project_iam_custom_role.dns_record_set_editor.name
-  member       = "serviceAccount:${google_service_account.pumpkin_dns_sync.email}"
+  project = google_dns_managed_zone.gcp.project
+  role    = google_project_iam_custom_role.dns_zone_iam_delegator.name
+  member  = "serviceAccount:${module.projects[each.key].service_account_email}"
 
   condition {
-    title       = "pumpkin-dns-sync-records"
-    description = "Restrict pumpkin-dns-sync SA to mc.gcp.michalek.sh. A and _dns-sync.mc.gcp.michalek.sh. TXT records."
-    expression  = "(resource.type == 'dns.googleapis.com/ResourceRecordSet' && (resource.name.endsWith('/rrsets/${local.project_dns_subdomains["pumpkin"]}./A') || resource.name.endsWith('/rrsets/_dns-sync.${local.project_dns_subdomains["pumpkin"]}./TXT'))) || resource.type != 'dns.googleapis.com/ResourceRecordSet'"
+    title       = "${each.key}-dns-iam-delegator"
+    description = "Allow ${each.key} deployer SA to grant only dnsRecordSetEditor on the gcp.michalek.sh managed zone."
+    expression  = "resource.type == 'dns.googleapis.com/ManagedZone' && (resource.name.endsWith('/managedZones/${google_dns_managed_zone.gcp.managed_zone_id}') || resource.name.endsWith('/managedZones/${google_dns_managed_zone.gcp.name}')) && api.getAttribute('iam.googleapis.com/modifiedGrantsByRole', []).hasOnly(['${google_project_iam_custom_role.dns_record_set_editor.name}'])"
   }
 }
