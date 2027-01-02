@@ -22,12 +22,14 @@ module "bootstrap" {
     "cloudbuild.googleapis.com",
     "cloudresourcemanager.googleapis.com",
     "compute.googleapis.com",
+    "dns.googleapis.com",
     "iam.googleapis.com",
     "logging.googleapis.com",
     "monitoring.googleapis.com",
     "orgpolicy.googleapis.com",
     "secretmanager.googleapis.com",
     "serviceusage.googleapis.com",
+    "siteverification.googleapis.com",
     "storage.googleapis.com",
   ]
 }
@@ -36,6 +38,7 @@ resource "google_project_iam_member" "terraform_sa_seed_cicd" {
   for_each = toset([
     "roles/cloudbuild.builds.editor",
     "roles/cloudbuild.connectionAdmin",
+    "roles/dns.admin",
     "roles/iam.roleAdmin",
     "roles/logging.logWriter",
     "roles/resourcemanager.projectDeleter",
@@ -75,6 +78,12 @@ resource "google_billing_account_iam_member" "terraform_sa_billing_admin" {
 resource "google_service_account_iam_member" "terraform_sa_self_user" {
   service_account_id = module.bootstrap.terraform_sa_name
   role               = "roles/iam.serviceAccountUser"
+  member             = "serviceAccount:${module.bootstrap.terraform_sa_email}"
+}
+
+resource "google_service_account_iam_member" "terraform_sa_self_token_creator" {
+  service_account_id = module.bootstrap.terraform_sa_name
+  role               = "roles/iam.serviceAccountTokenCreator"
   member             = "serviceAccount:${module.bootstrap.terraform_sa_email}"
 }
 
