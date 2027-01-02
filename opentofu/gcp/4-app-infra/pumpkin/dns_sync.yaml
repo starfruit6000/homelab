@@ -13,12 +13,13 @@ main:
           - log_entry: ${json.decode(base64.decode(encoded))}
           - node: ${default(map.get(log_entry, ["protoPayload", "request", "target", "name"]), "")}
           - status_code: ${default(map.get(log_entry, ["protoPayload", "status", "code"]), 0)}
-          - event_time: ${default(map.get(log_entry, "timestamp"), "")}
           - ipv4: ""
-          - record_url: ${"https://api.cloudflare.com/client/v4/zones/" + sys.get_env("CLOUDFLARE_ZONE_ID") + "/dns_records/" + sys.get_env("CLOUDFLARE_RECORD_ID")}
+          - k8s_api: ${"https://" + sys.get_env("CLUSTER_DNS_ENDPOINT")}
+          - dns_record_name: ${sys.get_env("DNS_RECORD_NAME")}
+          - a_record_url: ${"https://dns.googleapis.com/dns/v1/projects/" + sys.get_env("DNS_PROJECT") + "/managedZones/" + sys.get_env("DNS_ZONE") + "/rrsets/" + dns_record_name + "/A"}
     - validate:
         switch:
-          - condition: ${status_code != 0 or event_time == "" or not text.match_regex(node, "^[a-z0-9-]+$")}
+          - condition: ${status_code != 0 or not text.match_regex(node, "^[a-z0-9-]+$")}
             return: "ignored"
     - get_k8s_token:
         call: http.post
@@ -32,10 +33,33 @@ main:
               - "https://www.googleapis.com/auth/userinfo.email"
             lifetime: "60s"
         result: k8s_token_resp
+    - check_pod:
+        try:
+          steps:
+            - get_pod:
+                call: http.get
+                args:
+                  url: ${k8s_api + "/api/v1/namespaces/gcp-pumpkin/pods/pumpkin-0"}
+                  headers:
+                    Authorization: ${"Bearer " + k8s_token_resp.body.accessToken}
+                result: pod_resp
+        except:
+          as: e
+          steps:
+            - pod_gone:
+                switch:
+                  - condition: ${default(map.get(e, "code"), 0) == 404}
+                    return: "stale"
+                  - condition: true
+                    raise: ${e}
+    - check_node_match:
+        switch:
+          - condition: ${default(map.get(pod_resp.body, ["spec", "nodeName"]), "") != node}
+            return: "stale"
     - get_node:
         call: http.get
         args:
-          url: ${"https://" + sys.get_env("CLUSTER_DNS_ENDPOINT") + "/api/v1/nodes/" + node}
+          url: ${k8s_api + "/api/v1/nodes/" + node}
           headers:
             Authorization: ${"Bearer " + k8s_token_resp.body.accessToken}
         result: node_resp
@@ -55,46 +79,29 @@ main:
         switch:
           - condition: ${not text.match_regex(ipv4, "^[0-9]+(\\.[0-9]+){3}$")}
             raise: ${"external IPv4 not found for node " + node}
-    - get_cf_token:
-        call: googleapis.secretmanager.v1.projects.secrets.versions.accessString
+    - get_dns_token:
+        call: http.post
         args:
-          secret_id: ${sys.get_env("CLOUDFLARE_TOKEN_SECRET_ID")}
-        result: raw_token
-    - set_headers:
-        assign:
-          - headers:
-              Authorization: ${"Bearer " + text.replace_all_regex(raw_token, "^\\s+|\\s+$", "")}
-    - get_record:
-        call: http.get
-        args:
-          url: ${record_url}
-          headers: ${headers}
-        result: rec_resp
-    - check_stale:
-        try:
-          steps:
-            - parse_times:
-                assign:
-                  - prev_ts: ${time.parse(default(map.get(rec_resp.body.result, "comment"), ""))}
-                  - curr_ts: ${time.parse(event_time)}
-            - skip_if_stale:
-                switch:
-                  - condition: ${curr_ts <= prev_ts}
-                    return: "stale"
-        except:
-          as: e
-          steps:
-            - allow_first_sync:
-                assign:
-                  - _ignored: ${e}
+          url: ${"https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/" + sys.get_env("DNS_WRITER_SA_EMAIL") + ":generateAccessToken"}
+          auth:
+            type: OAuth2
+          body:
+            scope:
+              - "https://www.googleapis.com/auth/ndev.clouddns.readwrite"
+            lifetime: "60s"
+        result: dns_token_resp
     - patch_record:
         call: http.patch
         args:
-          url: ${record_url}
-          headers: ${headers}
+          url: ${a_record_url}
+          headers:
+            Authorization: ${"Bearer " + dns_token_resp.body.accessToken}
           body:
-            content: ${ipv4}
-            comment: ${event_time}
+            name: ${dns_record_name}
+            type: "A"
+            ttl: 60
+            rrdatas:
+              - ${ipv4}
         result: patch_resp
     - done:
         return: ${ipv4}

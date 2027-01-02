@@ -19,3 +19,28 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
   name: pumpkin-dns-sync
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: pumpkin-dns-sync
+  namespace: gcp-pumpkin
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    resourceNames: ["pumpkin-0"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: pumpkin-dns-sync
+  namespace: gcp-pumpkin
+subjects:
+  - kind: User
+    apiGroup: rbac.authorization.k8s.io
+    name: pumpkin-dns-sync@pumpkin-dde1.iam.gserviceaccount.com
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: pumpkin-dns-sync
