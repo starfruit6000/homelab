@@ -1,6 +1,9 @@
-resource "google_service_account" "dns_sync" {
-  account_id   = "pumpkin-dns-sync"
-  display_name = "Pumpkin DNS Sync Workflow and Eventarc trigger"
+removed {
+  from = google_service_account.dns_sync
+
+  lifecycle {
+    destroy = false
+  }
 }
 
 resource "google_project_iam_member" "dns_sync_roles" {
@@ -13,19 +16,19 @@ resource "google_project_iam_member" "dns_sync_roles" {
 
   project = local.project.project_id
   role    = each.value
-  member  = "serviceAccount:${google_service_account.dns_sync.email}"
+  member  = "serviceAccount:${local.dns_sync_sa.email}"
 }
 
 resource "google_service_account_iam_member" "dns_sync_token_creator" {
-  service_account_id = google_service_account.dns_sync.name
+  service_account_id = local.dns_sync_sa.name
   role               = "roles/iam.serviceAccountTokenCreator"
-  member             = "serviceAccount:${google_service_account.dns_sync.email}"
+  member             = "serviceAccount:${local.dns_sync_sa.email}"
 }
 
 resource "google_workflows_workflow" "dns_sync" {
   name                = "pumpkin-dns-sync"
   region              = local.default_region
-  service_account     = google_service_account.dns_sync.id
+  service_account     = local.dns_sync_sa.id
   deletion_protection = false
   call_log_level      = "LOG_ERRORS_ONLY"
 
@@ -35,7 +38,7 @@ resource "google_workflows_workflow" "dns_sync" {
     DNS_RECORD_NAME           = google_dns_record_set.pumpkin_a.name
     DNS_SYNC_META_RECORD_NAME = "_dns-sync.${google_dns_record_set.pumpkin_a.name}"
     DNS_ZONE                  = local.dns_zone.name
-    WORKFLOW_SA_EMAIL         = google_service_account.dns_sync.email
+    WORKFLOW_SA_EMAIL         = local.dns_sync_sa.email
   }
 
   source_contents = file("${path.module}/dns_sync.yaml")
@@ -71,7 +74,7 @@ resource "google_pubsub_topic_iam_member" "pumpkin_pod_binding_sink_publisher" {
 resource "google_eventarc_trigger" "pumpkin_dns_sync" {
   name            = "pumpkin-dns-sync"
   location        = local.default_region
-  service_account = google_service_account.dns_sync.email
+  service_account = local.dns_sync_sa.email
 
   matching_criteria {
     attribute = "type"
