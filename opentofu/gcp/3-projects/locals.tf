@@ -2,6 +2,12 @@ locals {
   bootstrap = data.terraform_remote_state.bootstrap.outputs
   org       = data.terraform_remote_state.org.outputs
 
+  gcp_dns_domain = "gcp.michalek.sh"
+
+  project_dns_subdomains = {
+    "pumpkin" = "mc.${local.gcp_dns_domain}"
+  }
+
   projects = {
     "velero-prod" = {
       folder          = "production"

@@ -11,3 +11,12 @@ output "projects" {
     }
   }
 }
+
+output "gcp_dns_zone" {
+  value = {
+    project      = google_dns_managed_zone.gcp.project
+    name         = google_dns_managed_zone.gcp.name
+    dns_name     = google_dns_managed_zone.gcp.dns_name
+    name_servers = google_dns_managed_zone.gcp.name_servers
+  }
+}
